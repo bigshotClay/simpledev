@@ -1,0 +1,623 @@
+{
+  "meta": {
+    "skill_name": "shift-left-dev",
+    "skill_path": "/Users/clay/Development/simpledev/skills/shift-left-dev",
+    "timestamp": "2026-04-18T14:51:00Z",
+    "scanner_count": 8
+  },
+  "narrative": "shift-left-dev is a well-engineered TDD orchestration skill with a complete five-stage loop, exceptional script extraction, and a nearly complete headless mode. Its primary opportunity is systemic: the Context Guard pattern that protects Stage 5 from context compaction is absent from Stages 2\u20134, and the subagent failure-handling policy is referenced by pointer in three stage files rather than inlined \u2014 both of which become correctness failures during the multi-loop runs this skill is designed to handle. Closing that gap and completing the headless spec\u2019s exit_reason taxonomy is the full delta between Good and Excellent.",
+  "grade": "Good",
+  "broken": [],
+  "opportunities": [
+    {
+      "name": "Context Compaction Undefended in Stages 2\u20134",
+      "description": "Stage 5 has an explicit Context Guard that restores key variables from the state file when missing from context. Stages 2, 3, and 4 \u2014 which run inside a multi-loop pattern and are statistically more exposed to compaction \u2014 have no such guard. If compaction drops {loop_count} during Stage 3 on loop 2 or 3, the loop cap silently resets and the skill can run indefinitely. Stage 3's coverage-gap branch also routes back to Stage 2 without writing state first, creating a gap between recorded and actual state.",
+      "severity": "high",
+      "impact": "Prevents silent loop cap bypass and state desync during multi-loop runs \u2014 the exact operational scenario this skill is built for",
+      "action": "Add a single-conditional context guard preamble to Stages 2, 3, and 4 matching Stage 5's pattern: 'If {loop_count} or {pr} are not in context, restore from state file before proceeding.' Also add an explicit state-write step to Stage 3's coverage-gap branch before routing to Stage 2.",
+      "finding_count": 6,
+      "findings": [
+        {
+          "title": "Stage 5 Context Guard exists but is absent from Stages 2\u20134",
+          "file": "references/05-merge-close.md",
+          "line": 16,
+          "detail": "The builder clearly understands the compaction risk (Stage 5 guard exists) but the pattern is not applied to the stages that run in a loop.",
+          "source": "enhancement-opportunities"
+        },
+        {
+          "title": "Stage 3 coverage-gap branch does not write state before looping to Stage 2",
+          "file": "references/03-coverage-gate.md",
+          "line": 1,
+          "detail": "The gap-routing path routes immediately to Stage 2 without first writing {loop_count}, {pr}, and {last_re_entry_reason} to the state file.",
+          "source": "skill-cohesion"
+        },
+        {
+          "title": "{loop_count} drop during Stage 3 loop 2+ silently resets loop cap",
+          "file": "references/03-coverage-gate.md",
+          "line": 1,
+          "detail": "Without a context guard, compaction during multi-loop execution produces incorrect loop cap behavior with no error signal.",
+          "source": "enhancement-opportunities"
+        },
+        {
+          "title": "Stages 2, 3, 4 carry {pr} and {loop_count} implicitly with no state-file fallback",
+          "file": "references/02-development.md",
+          "line": 1,
+          "detail": "All three stages depend on variables that may have been compacted without any recovery path.",
+          "source": "enhancement-opportunities"
+        },
+        {
+          "title": "Stage 3 gap-routing does not explicitly carry {pr}, {loop_count}, {last_re_entry_reason} into Stage 2 brief",
+          "file": "references/03-coverage-gate.md",
+          "line": 1,
+          "detail": "The brief to Stage 2 relies on state-file restoration rather than explicit variable passing, making re-entry banner logic fragile.",
+          "source": "skill-cohesion"
+        },
+        {
+          "title": "Stage 5 context guard is correctly lightweight \u2014 confirms the pattern is safe to apply elsewhere",
+          "file": "references/05-merge-close.md",
+          "line": 16,
+          "detail": "The guard runs as a conditional preamble, not an unconditional read \u2014 no performance cost on normal runs.",
+          "source": "execution-efficiency"
+        }
+      ]
+    },
+    {
+      "name": "Subagent Failure Policy Referenced by Pointer in Three Stage Files",
+      "description": "Stages 2, 3, and 4 instruct the agent to 'halt per the Subagent Failure Handling policy in SKILL.md' when subagents fail. This is a pointer to a document that may not be in active context during loop 2 or 3. When the policy reference breaks due to compaction, the agent encounters a failure condition with no instruction for how to handle it \u2014 it may silently continue, ask the user, or produce inconsistent output.",
+      "severity": "medium",
+      "impact": "Eliminates silent or inconsistent subagent failure behavior during multi-loop runs where SKILL.md is no longer in active context",
+      "action": "In each stage file that says 'halt per the policy in SKILL.md,' add a one-sentence inline summary of the essential action. Example: 'Treat as transient subagent failure: write state file, then halt (Headless: emit {\"status\":\"failed\",\"exit_reason\":\"subagent_failure\",...}; Interactive: report agent, stage, and recovery steps).'",
+      "finding_count": 4,
+      "findings": [
+        {
+          "title": "02-development.md delegates failure handling to 'policy in SKILL.md'",
+          "file": "references/02-development.md",
+          "line": 26,
+          "detail": "If SKILL.md is not in context at time of subagent failure, the agent has no fallback instruction.",
+          "source": "prompt-craft"
+        },
+        {
+          "title": "03-coverage-gate.md delegates failure handling to 'halt per Subagent Failure Handling policy'",
+          "file": "references/03-coverage-gate.md",
+          "line": 63,
+          "detail": "Same pointer-to-SKILL.md pattern with same compaction risk.",
+          "source": "prompt-craft"
+        },
+        {
+          "title": "04-review.md back-references SKILL.md for both no_report failure paths",
+          "file": "references/04-review.md",
+          "line": 38,
+          "detail": "Two separate failure paths in Stage 4 delegate to SKILL.md without inline fallback.",
+          "source": "prompt-craft"
+        },
+        {
+          "title": "HEADLESS-SPEC.md conditional load means headless stages may lack schema during early stages",
+          "file": "SKILL.md",
+          "line": 137,
+          "detail": "HEADLESS-SPEC.md is loaded on demand from the Headless Output Contract section rather than at activation in headless mode, compounding the missing-policy risk.",
+          "source": "workflow-integrity"
+        }
+      ]
+    },
+    {
+      "name": "Headless Contract Has Gaps That Break Automated Consumers",
+      "description": "The headless spec is architecturally complete but three specific gaps are exactly what CI pipelines will hit first: corrupt_state_file is emitted as an exit_reason but absent from the spec's enum; pr_url is missing from success output; elapsed_seconds heartbeat field has no defined anchor. An automator doing strict enum parsing will receive an undocumented value and fail loudly. --abandon also emits no JSON in headless mode, creating a silent exit.",
+      "severity": "medium",
+      "impact": "Eliminates a class of integration surprises for CI/automation consumers of the headless contract",
+      "action": "Add corrupt_state_file and coverage_command_failed to the failed exit_reason enum in HEADLESS-SPEC.md. Add pr_url to success JSON output. Add one line defining the elapsed_seconds anchor. Document --abandon headless behavior (either emit aborted JSON or mark it interactive-only). Align Stage 5 completion JSON with the artifacts block from HEADLESS-SPEC.",
+      "finding_count": 5,
+      "findings": [
+        {
+          "title": "corrupt_state_file emitted as exit_reason but absent from HEADLESS-SPEC enum",
+          "file": "references/HEADLESS-SPEC.md",
+          "line": 1,
+          "detail": "Automators doing strict enum parsing will receive an undocumented value.",
+          "source": "enhancement-opportunities"
+        },
+        {
+          "title": "Success JSON includes pr (number) but not pr_url",
+          "file": "references/HEADLESS-SPEC.md",
+          "line": 1,
+          "detail": "Every downstream system wanting to link or post the PR must reconstruct the URL \u2014 an undocumented reconstruction that breaks in multi-remote setups.",
+          "source": "enhancement-opportunities"
+        },
+        {
+          "title": "elapsed_seconds in substep heartbeats has no defined anchor",
+          "file": "references/HEADLESS-SPEC.md",
+          "line": 1,
+          "detail": "Ambiguous whether relative to stage start, skill activation, or previous heartbeat. Automators building progress UIs or timeout logic can't reliably interpret it.",
+          "source": "enhancement-opportunities"
+        },
+        {
+          "title": "--abandon flag produces no JSON in headless mode",
+          "file": "SKILL.md",
+          "line": 1,
+          "detail": "Silent exit breaks caller expectations for structured output on all terminal paths.",
+          "source": "enhancement-opportunities"
+        },
+        {
+          "title": "Stage 5 headless completion JSON does not include HEADLESS-SPEC artifacts block",
+          "file": "references/05-merge-close.md",
+          "line": 54,
+          "detail": "Agent following Stage 5 literally emits a JSON that doesn't match the headless spec. Callers parsing per HEADLESS-SPEC won't find the artifacts field.",
+          "source": "skill-cohesion"
+        }
+      ]
+    },
+    {
+      "name": "Script Infrastructure Has Two Compliance Gaps",
+      "description": "Nine scripts provide exceptional coverage. Two gaps remain: diff-cover-check.py uses requirements.txt-style dependency management instead of the PEP 723 inline deps standard for this skill suite, and two scripts have no test coverage. A third gap: check-prerequisites.py validates test plan existence but delegates the structural content check to the LLM, costing tokens and leaving a logical hole in the script's deterministic coverage.",
+      "severity": "medium",
+      "impact": "Brings script infrastructure into full compliance with project standards and eliminates a 150\u2013200 token/invocation LLM tax on Stage 1",
+      "action": "Replace requirements.txt/pip install in diff-cover-check.py with a PEP 723 inline dependency block. Add scripts/tests/test-diff-cover-check.py and scripts/tests/test-pr-merge-verify.py. Extend check-prerequisites.py with a --check-plan-content flag that validates ## Test Cases section presence and non-empty content.",
+      "finding_count": 3,
+      "findings": [
+        {
+          "title": "diff-cover-check.py: references requirements.txt or pip install \u2014 use PEP 723 inline deps",
+          "file": "scripts/diff-cover-check.py",
+          "line": 1,
+          "detail": "Violates the project standard for script dependency management.",
+          "source": "scripts-lint"
+        },
+        {
+          "title": "No unit test found for diff-cover-check.py",
+          "file": "scripts/diff-cover-check.py",
+          "line": 1,
+          "detail": "Missing test coverage for a script that mediates a key routing decision in Stage 3.",
+          "source": "scripts-lint"
+        },
+        {
+          "title": "No unit test found for pr-merge-verify.py",
+          "file": "scripts/pr-merge-verify.py",
+          "line": 1,
+          "detail": "Missing test coverage for the post-merge PR verification script in Stage 5.",
+          "source": "scripts-lint"
+        }
+      ]
+    },
+    {
+      "name": "Minor Wording Gaps Affecting Execution Clarity",
+      "description": "Six small wording issues that won't break the skill but could cause subtle misbehavior under a less instruction-following model: parallel operations are annotated but not mandated as explicit batch directives; Stage 4's Gauntlet invocation lacks the return-contract bridge present for Sentinel; {coverage_threshold} is referenced in Principles before it is resolved; COVERAGE_CMD is duplicated across two files with different framing; and the --help reference in SKILL.md is suggestive rather than mandatory.",
+      "severity": "low",
+      "impact": "Reduces interpretation ambiguity and eliminates potential for sequential tool-call patterns where parallel was intended",
+      "action": "Harden parallel annotations to explicit 'issue in a single message with N parallel tool calls' directives. Add one bridge sentence to Stage 4 Gauntlet block: 'After the Gauntlet completes (or times out), proceed directly to Route the Verdict.' Consolidate COVERAGE_CMD resolution to On Activation only. Replace {coverage_threshold} in Principle 1 with the default value and a parenthetical. Clarify the --help reference.",
+      "finding_count": 6,
+      "findings": [
+        {
+          "title": "Stage 5 post-merge parallel ops annotated but not mandated as explicit batch",
+          "file": "references/05-merge-close.md",
+          "line": 37,
+          "detail": "An agent may still run gh run list and check-issue-closed.py sequentially despite the annotation.",
+          "source": "execution-efficiency"
+        },
+        {
+          "title": "On Activation config read: 'if present' qualifier could trigger sequential check-then-read",
+          "file": "SKILL.md",
+          "line": 47,
+          "detail": "Rephrasing to 'tolerate file-not-found' removes the temptation for a sequential pattern.",
+          "source": "execution-efficiency"
+        },
+        {
+          "title": "04-review.md Gauntlet invocation lacks return contract / routing bridge",
+          "file": "references/04-review.md",
+          "line": 16,
+          "detail": "No instruction for what to do if Gauntlet hangs or returns unexpected output before gauntlet-verify.py runs. Differs from Sentinel's explicit return contract.",
+          "source": "prompt-craft"
+        },
+        {
+          "title": "{coverage_threshold} forward reference in Principles before On Activation resolves it",
+          "file": "SKILL.md",
+          "line": 30,
+          "detail": "Minor semantic inconsistency: Principles state a specific value not yet defined at that point in the document.",
+          "source": "workflow-integrity"
+        },
+        {
+          "title": "COVERAGE_CMD fallback split across SKILL.md and 03-coverage-gate.md with different framing",
+          "file": "references/03-coverage-gate.md",
+          "line": 1,
+          "detail": "Creates ambiguity about whether COVERAGE_CMD is resolved at startup or lazily. Interactive mode has no equivalent Stage 3 guard.",
+          "source": "skill-cohesion"
+        },
+        {
+          "title": "SKILL.md --help reference is suggestive rather than mandatory",
+          "file": "SKILL.md",
+          "line": 97,
+          "detail": "Agent may silently skip consulting --help; in headless mode extra stdout could corrupt the JSON stream.",
+          "source": "prompt-craft"
+        }
+      ]
+    }
+  ],
+  "strengths": [
+    {
+      "title": "Principled loop invariant design with operationalized rationale",
+      "detail": "The four Principles are enforced by stage mechanics, not just stated. Principle 4's rationale clause ('the loop cap exists to prevent infinite regress, not to lower the quality bar') directly prevents the agent from relaxing thresholds to exit. Do not cut."
+    },
+    {
+      "title": "Exceptional script extraction \u2014 nine scripts eliminating 2,000\u20135,000+ tokens of deterministic LLM work per run",
+      "detail": "State management, PR lookup, language detection, coverage parsing, diff-cover orchestration, Gauntlet artifact verification, and issue-close detection are all scripted. This is the most thorough extraction at this workflow complexity level."
+    },
+    {
+      "title": "Script-mediated routing with explicit Sentinel return contracts",
+      "detail": "All routing decisions flow through deterministic scripts returning structured JSON. Sentinel's return format is specified in exact JSON in both Stage 3 and Stage 4, with 'return ONLY the following JSON and nothing else.' Prevents the orchestrator from parsing free-form subagent output."
+    },
+    {
+      "title": "Read-avoidance guard in Stage 4 \u2014 the highest-impact efficiency pattern in the skill",
+      "detail": "'Do not read the design doc, test plan, or PR diff yourself before delegating \u2014 the Gauntlet loads those artifacts directly.' Prevents double-loading large files. This should be the template for any future delegation stages."
+    },
+    {
+      "title": "Stage 5 Context Guard demonstrates correct resilience design",
+      "detail": "The guard is correctly implemented as a conditional preamble (no cost on normal runs) and is the template that should be applied to Stages 2\u20134."
+    },
+    {
+      "title": "Consistent stage file structure throughout all five stages",
+      "detail": "YAML frontmatter \u2192 config header \u2192 'What Success Looks Like' \u2192 procedures \u2192 completion checklist \u2192 routing note. An agent can orient quickly in any stage file regardless of whether SKILL.md is in context."
+    },
+    {
+      "title": "Diff-cover fallback for legacy codebases",
+      "detail": "The coverage-gate's fallback to changed-line coverage when overall coverage falls short is a non-obvious, pragmatic design that prevents the skill from being unusable on projects with existing technical debt."
+    },
+    {
+      "title": "Headless mode is architecturally complete",
+      "detail": "Formal JSON output contract, dedicated spec file, failure classification taxonomy, environment variable fallbacks, and structured failure exits. Remaining gaps are spec polish, not architectural work."
+    },
+    {
+      "title": "failure_class taxonomy (transient|permanent|unknown) is exactly what retry orchestrators need",
+      "detail": "Callers can decide whether to retry without prompting or inspecting logs. This is not something an agent would produce correctly without the taxonomy being explicit."
+    },
+    {
+      "title": "Zero path-standards violations across all seven skill files",
+      "detail": "Frontmatter name matches folder name, kebab-case, two-part description format. No double prefixes, bare bmad references, or absolute paths."
+    }
+  ],
+  "detailed_analysis": {
+    "structure": {
+      "assessment": "The workflow is structurally sound and complete. All five stage files exist, are properly referenced, carry config headers, and define explicit progression conditions. The prepass confirms zero missing stages, zero orphaned stages, and zero path-standards violations. One convention deviation: stage files live in references/ rather than at the skill root \u2014 internally consistent but a departure from the project convention. HEADLESS-SPEC.md should be loaded earlier in headless mode.",
+      "findings": [
+        {
+          "title": "Stage files are in references/ rather than at skill root",
+          "file": "SKILL.md",
+          "line": 105,
+          "detail": "No runtime failure risk given internal consistency, but departs from the project convention that stage prompt files belong at the skill root. Future tooling may assume root-level placement.",
+          "severity": "medium",
+          "source": "workflow-integrity"
+        },
+        {
+          "title": "HEADLESS-SPEC.md loaded on demand rather than at activation in headless mode",
+          "file": "SKILL.md",
+          "line": 137,
+          "detail": "An AI executing in headless mode may not load the spec until it hits the Headless Output Contract section header, potentially emitting malformed JSON in earlier stages.",
+          "severity": "medium",
+          "source": "workflow-integrity"
+        },
+        {
+          "title": "{user_name} referenced in Stage 5 without explicit config variable documentation",
+          "file": "references/05-merge-close.md",
+          "line": 74,
+          "detail": "Inline fallback ('or the user if not set') makes this harmless at runtime. Optionally add {user_name} to the config variables enumerated in On Activation.",
+          "severity": "low",
+          "source": "workflow-integrity"
+        },
+        {
+          "title": "Stage 5 completion narrative phrasing 'Before emitting the JSON' is ambiguous",
+          "file": "references/05-merge-close.md",
+          "line": 70,
+          "detail": "Ambiguous whether 'the JSON' refers to the completion file write or stdout. Fix: 'Before writing the completion summary JSON, output a brief human-readable summary (interactive mode only).'",
+          "severity": "low",
+          "source": "workflow-integrity"
+        }
+      ]
+    },
+    "craft": {
+      "assessment": "A well-crafted orchestration skill. SKILL.md at 149 lines is disciplined for a 5-stage multi-subagent workflow. All five stage prompts carry config headers and explicit completion checklists with boolean, testable conditions tied to script outputs. The main gap is self-containment: three stage files delegate failure handling by pointer to SKILL.md, which may not be in active context during multi-loop runs. Stage 5's inline handling is the correct model.",
+      "overview_quality": "appropriate",
+      "progressive_disclosure": "good",
+      "findings": [
+        {
+          "title": "Stages 2\u20134 delegate subagent failure handling by pointer to SKILL.md",
+          "file": "references/02-development.md",
+          "line": 26,
+          "detail": "Self-containment gap that becomes a correctness issue during context compaction in multi-loop runs.",
+          "severity": "medium",
+          "source": "prompt-craft"
+        },
+        {
+          "title": "04-review.md: Gauntlet invocation lacks return contract / routing bridge",
+          "file": "references/04-review.md",
+          "line": 16,
+          "detail": "No instruction for what happens if Gauntlet hangs or returns unexpected output before gauntlet-verify.py runs. Sentinel (same stage) has an explicit return contract.",
+          "severity": "medium",
+          "source": "prompt-craft"
+        },
+        {
+          "title": "SKILL.md --help reference is suggestive, not mandatory",
+          "file": "SKILL.md",
+          "line": 97,
+          "detail": "Agent may silently skip consulting --help. In headless mode, extra stdout could corrupt the JSON stream.",
+          "severity": "low",
+          "source": "prompt-craft"
+        },
+        {
+          "title": "SKILL.md Headless Output Contract summary is abbreviated vs full HEADLESS-SPEC",
+          "file": "SKILL.md",
+          "line": 135,
+          "detail": "Summary omits substep heartbeat types and artifacts block. The load instruction should be strengthened to mandatory language for headless mode entry.",
+          "severity": "low",
+          "source": "prompt-craft"
+        }
+      ]
+    },
+    "cohesion": {
+      "assessment": "The five stages map cleanly onto the GitHub Issue lifecycle with non-overlapping purposes and explicit routing at every boundary. The read-avoidance guard, Sentinel return contracts, and loop history accumulation are coherent designs that reinforce the conductor identity. Two moderate cohesion issues: coverage-gap loop re-entry doesn't write state first; COVERAGE_CMD resolution is duplicated with different framing.",
+      "dimensions": {
+        "stage_flow": {
+          "score": "strong",
+          "notes": "Five stages build strictly on each other in sequence with explicit handoff routing. Each stage loads the next reference file at completion."
+        },
+        "purpose_alignment": {
+          "score": "strong",
+          "notes": "Conductor never writes code; read-avoidance guard in Stage 4 actively enforces the principle."
+        },
+        "complexity_appropriateness": {
+          "score": "strong",
+          "notes": "Five stages for a full TDD loop with loop mechanics is exactly the right level. Optional --start-stage resume and loop-back architecture is justified."
+        },
+        "gap_and_redundancy": {
+          "score": "moderate",
+          "notes": "Coverage detection and headless fallback logic scattered across SKILL.md and Stage 3 with subtly different framing. Stage 5 headless JSON diverges from HEADLESS-SPEC artifacts block."
+        },
+        "dependency_graph": {
+          "score": "strong",
+          "notes": "Pre-pass confirms zero dependency issues. Parallel Stage 5 ops correctly identified. No circular dependencies."
+        },
+        "external_skill_integration": {
+          "score": "strong",
+          "notes": "Forge, Sentinel, and Gauntlet each invoked at correct moments with clear briefs and defined return formats."
+        }
+      },
+      "findings": [
+        {
+          "title": "Coverage-gap loop re-entry from Stage 3 does not write state before routing to Stage 2",
+          "file": "references/03-coverage-gate.md",
+          "line": 1,
+          "detail": "State should be written before any loop-back per Principle 2, but the gap branch routes immediately.",
+          "severity": "medium",
+          "source": "skill-cohesion"
+        },
+        {
+          "title": "COVERAGE_CMD resolution duplicated across SKILL.md and Stage 3 with different framing",
+          "file": "references/03-coverage-gate.md",
+          "line": 1,
+          "detail": "Ambiguity about whether it is resolved at startup or lazily. Interactive mode has no equivalent Stage 3 guard.",
+          "severity": "medium",
+          "source": "skill-cohesion"
+        },
+        {
+          "title": "Stage 5 headless completion JSON does not include HEADLESS-SPEC artifacts block",
+          "file": "references/05-merge-close.md",
+          "line": 54,
+          "detail": "Agent following Stage 5 literally emits a JSON that doesn't match the headless spec.",
+          "severity": "low",
+          "source": "skill-cohesion"
+        },
+        {
+          "title": "--refresh-design tracking is one-way; failure case not explicitly documented",
+          "file": "SKILL.md",
+          "line": 1,
+          "detail": "If Architect fails mid-run, {refresh_design_done} state is handled correctly (only written on success) but not explicitly documented, creating a potential confusion for future maintainers.",
+          "severity": "low",
+          "source": "skill-cohesion"
+        },
+        {
+          "title": "No explicit guard against merging with a failing Gauntlet on --start-stage 5 resume",
+          "file": "references/05-merge-close.md",
+          "line": 1,
+          "detail": "The loop quality invariant is only enforced by Stage 4 routing. An operator who jumps directly to Stage 5 bypasses the quality gate entirely.",
+          "severity": "low",
+          "source": "skill-cohesion"
+        }
+      ]
+    },
+    "efficiency": {
+      "assessment": "The orchestrator pattern is correctly implemented. All analysis work is delegated to subagents or scripts. The read-avoidance guard in Stage 4 is the single highest-impact optimization pattern. Pre-pass dependency graph found zero issues. Two low-to-medium wording issues: Stage 5 parallel checks annotated but not mandated; On Activation 'if present' qualifier creates ambiguous sequential interpretation.",
+      "findings": [
+        {
+          "title": "Stage 5 parallel post-merge ops annotated but not mandated as explicit batch directive",
+          "file": "references/05-merge-close.md",
+          "line": 37,
+          "detail": "An agent may still run the two checks sequentially. Mandate: 'Issue both commands in a single parallel batch (one message, two tool calls).'",
+          "severity": "medium",
+          "source": "execution-efficiency"
+        },
+        {
+          "title": "On Activation config read 'if present' qualifier could trigger sequential check-then-read",
+          "file": "SKILL.md",
+          "line": 47,
+          "detail": "Rephrase to 'Read both files in a single parallel batch \u2014 tolerate file-not-found for config.user.yaml without halting.'",
+          "severity": "low",
+          "source": "execution-efficiency"
+        }
+      ]
+    },
+    "experience": {
+      "assessment": "The skill is headless-ready with impressive architecture. Primary experience gaps: context guards missing from Stages 2\u20134 (correctness risk in multi-loop runs); headless spec gaps that break automated consumers; first-timer friction (no --help output); loop cap recovery message directs to Stage 2 when Stage 3 is often the right entry point.",
+      "journeys": [
+        {
+          "archetype": "first-timer",
+          "summary": "Developer types 'start development', gets an accurate prerequisite failure message but no map of the full workflow. No --help path defined. Cold technical validation output with no context about what's happening or what to expect next.",
+          "friction_points": [
+            "Error message is accurate but doesn't clarify whether to run agent-architect and then come back, or whether it can be invoked from inside this skill",
+            "No --help / usage text path \u2014 first-timer gets no response to --help flag",
+            "No progress indicator when Forge is running \u2014 silence during multi-minute subagent invocations"
+          ],
+          "bright_spots": [
+            "Entry gate failure messages are specific and actionable \u2014 soft warnings vs hard halts correctly differentiated",
+            "Interactive mode prompts for issue number if --issue is omitted"
+          ]
+        },
+        {
+          "archetype": "expert",
+          "summary": "Senior dev running frequent coverage-gap loops wants to skip ceremonies and get to the loop quickly. Power-user flags are well-considered but hard to discover without docs.",
+          "friction_points": [
+            "No --dry-run to preview which stages will run",
+            "No --status subcommand to show current state file contents",
+            "Loop cap halt directs all users to --start-stage 2 when Stage 3 is often the right recovery for coverage-gap scenarios",
+            "No branch name override \u2014 branch naming is entirely Forge's decision"
+          ],
+          "bright_spots": [
+            "--start-stage, --coverage-command, env var fallbacks show genuine power-user consideration",
+            "Headless mode is well-specified",
+            "--abandon flag is a genuine escape hatch"
+          ]
+        },
+        {
+          "archetype": "confused",
+          "summary": "User invokes from a repo subdirectory. Project root is correctly resolved via git but never confirmed with the user. Wrong issue number passes entry gate with no confirmation prompt.",
+          "friction_points": [
+            "Resolved {project-root} never confirmed with user in interactive mode \u2014 confusing in monorepos",
+            "No 'is this the right issue?' confirmation before Stage 2 launches",
+            "--help flag produces no response"
+          ],
+          "bright_spots": [
+            "git rev-parse --show-toplevel correctly resolves project root",
+            "--abandon flag allows mid-loop escape"
+          ]
+        },
+        {
+          "archetype": "edge-case",
+          "summary": "User has an issue with stale artifacts from previous partial work. Skill proceeds on a design doc written months ago with no freshness warning.",
+          "friction_points": [
+            "No artifact freshness check \u2014 design doc age vs issue updated_at not compared",
+            "parse-coverage-report.py failure from unrecognized coverage format falls into generic subagent failure path with no diagnostic",
+            "{loop_history} array grows unboundedly with no cap or truncation"
+          ],
+          "bright_spots": [
+            "Diff-cover scoping for legacy codebases is a non-obvious, well-executed edge case",
+            "stage2-pre-check.py correctly handles 'PR already exists' case on loop re-entry"
+          ]
+        },
+        {
+          "archetype": "hostile-environment",
+          "summary": "CI pipeline with rate limits. Post-merge gh run list hits a rate limit, producing a misleading 'CI is failing' notice. Context compaction during loop 3 drops loop state.",
+          "friction_points": [
+            "Post-merge CI check not wrapped in retry or timeout \u2014 transient rate limit produces misleading failure notice",
+            "Context compaction risk in Stages 2\u20134 \u2014 Context Guard only exists in Stage 5",
+            "If Forge opens a PR but crashes before returning PR number, {pr} is never recorded"
+          ],
+          "bright_spots": [
+            "State written before every halt enables clean crash recovery",
+            "failure_class taxonomy (transient|permanent|unknown) is exactly what automated retry needs"
+          ]
+        },
+        {
+          "archetype": "automator",
+          "summary": "CI pipeline running --headless --issue 42. Success JSON missing pr_url; exit_reason values not fully enumerated in spec; no --timeout flag; elapsed_seconds anchor undefined.",
+          "friction_points": [
+            "Success JSON has pr (number) but not pr_url \u2014 reconstruction is undocumented and error-prone",
+            "corrupt_state_file exit_reason not in spec enum \u2014 strict parsers will fail",
+            "No --timeout flag \u2014 hanging Stage 3 coverage command requires external timeout wrapper",
+            "elapsed_seconds anchor undefined \u2014 progress UI or timeout logic can't interpret it reliably"
+          ],
+          "bright_spots": [
+            "failure_class taxonomy is exactly what a retry orchestrator needs",
+            "Environment variable fallbacks (COVERAGE_CMD, etc.) are automation-friendly",
+            "Headless mode is architecturally complete \u2014 remaining gaps are spec polish"
+          ]
+        }
+      ],
+      "autonomous": {
+        "potential": "headless-ready",
+        "notes": "Formal JSON output contract, dedicated spec file, environment variable fallbacks, and structured failure exits are all in place. Remaining gaps (exit_reason enum, pr_url, elapsed_seconds anchor) are specification polish. A minimal headless invocation requires only --headless --issue {n}."
+      },
+      "findings": [
+        {
+          "title": "Loop cap recovery message directs to --start-stage 2 when Stage 3 is often the right path",
+          "file": "SKILL.md",
+          "line": 1,
+          "detail": "Most loop-cap scenarios involve coverage fluctuating just below threshold \u2014 the user wants Stage 3 (re-check coverage), not Stage 2 (re-invoke Forge). The halt message should offer both recovery paths.",
+          "source": "enhancement-opportunities"
+        },
+        {
+          "title": "No progress indicator when subagents are running in interactive mode",
+          "file": "references/02-development.md",
+          "line": 1,
+          "detail": "User sees stage header then silence while Forge runs (potentially several minutes). One soft status line before subagent delegation would prevent 'did it hang?' confusion.",
+          "source": "enhancement-opportunities"
+        },
+        {
+          "title": "No --help / usage text path defined",
+          "file": "SKILL.md",
+          "line": 49,
+          "detail": "Skill has nine non-obvious flags with complex interactions. First-time user typing --help gets no response.",
+          "source": "enhancement-opportunities"
+        },
+        {
+          "title": "No upstream artifact freshness check",
+          "file": "references/01-entry-gate.md",
+          "line": 21,
+          "detail": "Stage 1 validates design and test plan existence but not freshness. Design doc older than issue's updated_at should emit a soft warning to consider --refresh-design.",
+          "source": "enhancement-opportunities"
+        }
+      ]
+    },
+    "scripts": {
+      "assessment": "This skill has the most thorough script extraction at this workflow complexity level. Nine scripts have eliminated an estimated 2,000\u20135,000+ tokens per invocation of deterministic LLM work. Three residual opportunities are incremental refinements: extending check-prerequisites.py with content validation (150\u2013200 tokens), wrapping the Stage 5 post-merge CI check (~60\u201380 tokens), and extracting Stage 5 completion JSON assembly (~80\u2013120 tokens).",
+      "token_savings": "290\u2013400 tokens per full workflow run (residual)",
+      "findings": [
+        {
+          "title": "Entry gate test plan content check delegated to LLM",
+          "file": "references/01-entry-gate.md",
+          "line": 21,
+          "detail": "check-prerequisites.py validates test plan existence but delegates the '## Test Cases section with at least one entry' check to the LLM. ~150\u2013200 tokens/invocation savings from extending the script.",
+          "source": "script-opportunities"
+        },
+        {
+          "title": "Post-merge CI status check uses inline gh + jq in Stage 5",
+          "file": "references/05-merge-close.md",
+          "line": 40,
+          "detail": "Evaluation logic (status == completed and conclusion not in success/skipped) is pure conditional on a JSON payload. ~60\u201380 tokens/invocation savings from a thin script.",
+          "source": "script-opportunities"
+        },
+        {
+          "title": "Stage 5 completion JSON assembly done by LLM with substitution",
+          "file": "references/05-merge-close.md",
+          "line": 54,
+          "detail": "Fixed structure, mechanical substitutions, file write \u2014 all deterministic. ~80\u2013120 tokens/invocation savings and schema enforcement from a write-completion-summary.py script.",
+          "source": "script-opportunities"
+        }
+      ]
+    }
+  },
+  "recommendations": [
+    {
+      "rank": 1,
+      "action": "Add context guards to Stages 2, 3, and 4 matching Stage 5's pattern, and add a state-write step to Stage 3's coverage-gap branch before looping to Stage 2",
+      "resolves": 6,
+      "effort": "low"
+    },
+    {
+      "rank": 2,
+      "action": "Inline subagent failure handling in Stages 2, 3, and 4 \u2014 replace pointer to SKILL.md policy with a one-sentence summary sufficient to execute correctly without SKILL.md in context",
+      "resolves": 4,
+      "effort": "low"
+    },
+    {
+      "rank": 3,
+      "action": "Complete the headless spec: add corrupt_state_file and coverage_command_failed to exit_reason enum, add pr_url to success output, define elapsed_seconds anchor, document --abandon headless behavior, align Stage 5 completion JSON with HEADLESS-SPEC artifacts block",
+      "resolves": 5,
+      "effort": "low"
+    },
+    {
+      "rank": 4,
+      "action": "Fix script infrastructure gaps: replace pip/requirements.txt in diff-cover-check.py with PEP 723 inline deps, add tests for diff-cover-check.py and pr-merge-verify.py, extend check-prerequisites.py with test plan content validation",
+      "resolves": 3,
+      "effort": "medium"
+    },
+    {
+      "rank": 5,
+      "action": "Harden wording gaps: strengthen parallel batch directives in Stage 5 and On Activation, add Gauntlet routing bridge in Stage 4, consolidate COVERAGE_CMD to On Activation only, clarify {coverage_threshold} forward reference in Principles",
+      "resolves": 6,
+      "effort": "low"
+    }
+  ]
+}

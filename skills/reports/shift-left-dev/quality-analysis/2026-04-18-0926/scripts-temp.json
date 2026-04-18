@@ -1,0 +1,136 @@
+{
+  "scanner": "scripts",
+  "script": "scan-scripts.py",
+  "version": "2.0.0",
+  "skill_path": "/Users/clay/Development/simpledev/skills/shift-left-dev",
+  "timestamp": "2026-04-18T14:26:28.497489+00:00",
+  "status": "pass",
+  "findings": [
+    {
+      "file": "scripts/gauntlet-verify.py",
+      "line": 1,
+      "severity": "medium",
+      "category": "tests",
+      "title": "No unit test found for gauntlet-verify.py",
+      "detail": "",
+      "action": "Create scripts/tests/test-gauntlet-verify.py with test cases"
+    },
+    {
+      "file": "scripts/stage2-pre-check.py",
+      "line": 1,
+      "severity": "medium",
+      "category": "tests",
+      "title": "No unit test found for stage2-pre-check.py",
+      "detail": "",
+      "action": "Create scripts/tests/test-stage2-pre-check.py with test cases"
+    },
+    {
+      "file": "scripts/check-coverage.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "scripts/check-issue-closed.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "scripts/check-prerequisites.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "scripts/gauntlet-verify.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "scripts/parse-coverage-report.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "scripts/stage2-pre-check.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "scripts/state.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    }
+  ],
+  "assessments": {
+    "lint_summary": {
+      "tools_used": [],
+      "files_linted": 7,
+      "lint_issues": 0
+    },
+    "script_summary": {
+      "total_scripts": 7,
+      "by_type": {
+        "python": 7,
+        "shell": 0,
+        "node": 0,
+        "other": 0
+      },
+      "scripts": {
+        "python": [
+          "check-coverage.py",
+          "check-issue-closed.py",
+          "check-prerequisites.py",
+          "gauntlet-verify.py",
+          "parse-coverage-report.py",
+          "stage2-pre-check.py",
+          "state.py"
+        ]
+      },
+      "missing_tests": [
+        "gauntlet-verify.py",
+        "stage2-pre-check.py"
+      ]
+    }
+  },
+  "summary": {
+    "total_findings": 9,
+    "by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 9,
+      "low": 0
+    },
+    "by_category": {
+      "tests": 2,
+      "lint-setup": 7
+    },
+    "assessment": ""
+  }
+}

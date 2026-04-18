@@ -1,0 +1,62 @@
+{
+  "scanner": "workflow-integrity-prepass",
+  "script": "prepass-workflow-integrity.py",
+  "version": "1.0.0",
+  "skill_path": "skills/shift-left-dev",
+  "timestamp": "2026-04-17T22:16:16.160730+00:00",
+  "status": "fail",
+  "metadata": {
+    "frontmatter": {
+      "name": "shift-left-dev",
+      "description": "TDD development loop from shift-left plan to merged PR. Use when user says 'start development', 'implement issue', or 'run the dev loop'."
+    },
+    "sections": [
+      {
+        "level": 2,
+        "title": "Overview",
+        "line": 8
+      },
+      {
+        "level": 2,
+        "title": "On Activation",
+        "line": 18
+      },
+      {
+        "level": 2,
+        "title": "Stages",
+        "line": 24
+      }
+    ],
+    "workflow_type": "complex"
+  },
+  "stage_summary": {
+    "total_stages": 0,
+    "referenced": [
+      "01-entry-gate.md"
+    ],
+    "actual": [],
+    "missing_stages": [
+      "01-entry-gate.md"
+    ],
+    "orphaned_stages": []
+  },
+  "prompt_details": [],
+  "issues": [
+    {
+      "file": "SKILL.md",
+      "line": 0,
+      "severity": "critical",
+      "category": "missing-stage",
+      "issue": "Referenced stage file does not exist: 01-entry-gate.md"
+    }
+  ],
+  "summary": {
+    "total_issues": 1,
+    "by_severity": {
+      "critical": 1,
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    }
+  }
+}

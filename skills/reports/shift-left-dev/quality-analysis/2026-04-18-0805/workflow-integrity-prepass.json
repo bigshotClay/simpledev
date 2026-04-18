@@ -1,0 +1,81 @@
+{
+  "scanner": "workflow-integrity-prepass",
+  "script": "prepass-workflow-integrity.py",
+  "version": "1.0.0",
+  "skill_path": "/Users/clay/Development/simpledev/skills/shift-left-dev",
+  "timestamp": "2026-04-18T13:06:05.015221+00:00",
+  "status": "fail",
+  "metadata": {
+    "frontmatter": {
+      "name": "shift-left-dev",
+      "description": "TDD development loop from shift-left plan to merged PR. Use when user says 'start development', 'implement issue', or 'run the dev loop'."
+    },
+    "sections": [
+      {
+        "level": 2,
+        "title": "Overview",
+        "line": 8
+      },
+      {
+        "level": 2,
+        "title": "On Activation",
+        "line": 18
+      },
+      {
+        "level": 2,
+        "title": "Stages",
+        "line": 49
+      },
+      {
+        "level": 2,
+        "title": "Headless Output Contract",
+        "line": 67
+      },
+      {
+        "level": 2,
+        "title": "Subagent Failure Handling",
+        "line": 77
+      }
+    ],
+    "workflow_type": "complex"
+  },
+  "stage_summary": {
+    "total_stages": 0,
+    "referenced": [
+      "01-entry-gate.md",
+      "02-development.md"
+    ],
+    "actual": [],
+    "missing_stages": [
+      "01-entry-gate.md",
+      "02-development.md"
+    ],
+    "orphaned_stages": []
+  },
+  "prompt_details": [],
+  "issues": [
+    {
+      "file": "SKILL.md",
+      "line": 0,
+      "severity": "critical",
+      "category": "missing-stage",
+      "issue": "Referenced stage file does not exist: 01-entry-gate.md"
+    },
+    {
+      "file": "SKILL.md",
+      "line": 0,
+      "severity": "critical",
+      "category": "missing-stage",
+      "issue": "Referenced stage file does not exist: 02-development.md"
+    }
+  ],
+  "summary": {
+    "total_issues": 2,
+    "by_severity": {
+      "critical": 2,
+      "high": 0,
+      "medium": 0,
+      "low": 0
+    }
+  }
+}

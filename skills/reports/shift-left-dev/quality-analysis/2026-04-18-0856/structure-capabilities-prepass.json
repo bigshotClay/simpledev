@@ -1,0 +1,152 @@
+{
+  "scanner": "structure-capabilities-prepass",
+  "script": "prepass-structure-capabilities.py",
+  "version": "1.0.0",
+  "skill_path": "/Users/clay/Development/simpledev/skills/shift-left-dev",
+  "timestamp": "2026-04-18T13:58:41.973158+00:00",
+  "status": "warning",
+  "metadata": {
+    "frontmatter": {
+      "name": "shift-left-dev",
+      "description": "TDD development loop from shift-left plan to merged PR. Use when user says 'start development', 'implement issue', or 'run the dev loop'."
+    },
+    "sections": [
+      {
+        "level": 2,
+        "title": "Overview",
+        "line": 8
+      },
+      {
+        "level": 2,
+        "title": "On Activation",
+        "line": 18
+      },
+      {
+        "level": 3,
+        "title": "Config & Project Root",
+        "line": 20
+      },
+      {
+        "level": 3,
+        "title": "Arguments",
+        "line": 32
+      },
+      {
+        "level": 3,
+        "title": "State & Resume",
+        "line": 53
+      },
+      {
+        "level": 2,
+        "title": "Stages",
+        "line": 84
+      },
+      {
+        "level": 2,
+        "title": "Headless Output Contract",
+        "line": 102
+      },
+      {
+        "level": 2,
+        "title": "Subagent Failure Handling",
+        "line": 117
+      }
+    ],
+    "is_memory_agent": false
+  },
+  "prompt_details": [
+    {
+      "file": "01-entry-gate.md",
+      "has_config_header": true,
+      "has_progression": false
+    },
+    {
+      "file": "02-development.md",
+      "has_config_header": true,
+      "has_progression": false
+    },
+    {
+      "file": "03-coverage-gate.md",
+      "has_config_header": true,
+      "has_progression": true
+    },
+    {
+      "file": "04-review.md",
+      "has_config_header": true,
+      "has_progression": false
+    },
+    {
+      "file": "05-merge-close.md",
+      "has_config_header": true,
+      "has_progression": true
+    }
+  ],
+  "memory_paths": [],
+  "issues": [
+    {
+      "file": "SKILL.md",
+      "line": 1,
+      "severity": "medium",
+      "category": "frontmatter",
+      "issue": "Name \"shift-left-dev\" should contain \"agent\" (e.g., agent-{name} or {code}-agent-{name})"
+    },
+    {
+      "file": "SKILL.md",
+      "line": 1,
+      "severity": "high",
+      "category": "sections",
+      "issue": "Missing ## Identity section"
+    },
+    {
+      "file": "SKILL.md",
+      "line": 1,
+      "severity": "high",
+      "category": "sections",
+      "issue": "Missing ## Communication Style section"
+    },
+    {
+      "file": "SKILL.md",
+      "line": 1,
+      "severity": "high",
+      "category": "sections",
+      "issue": "Missing ## Principles section"
+    },
+    {
+      "file": "01-entry-gate.md",
+      "line": 37,
+      "severity": "high",
+      "category": "progression",
+      "issue": "No progression condition keywords found"
+    },
+    {
+      "file": "02-development.md",
+      "line": 50,
+      "severity": "high",
+      "category": "progression",
+      "issue": "No progression condition keywords found"
+    },
+    {
+      "file": "03-coverage-gate.md",
+      "line": 27,
+      "severity": "low",
+      "category": "language",
+      "issue": "Polite \"please\" \u2014 use direct imperative"
+    },
+    {
+      "file": "04-review.md",
+      "line": 56,
+      "severity": "high",
+      "category": "progression",
+      "issue": "No progression condition keywords found"
+    }
+  ],
+  "summary": {
+    "total_issues": 8,
+    "by_severity": {
+      "critical": 0,
+      "high": 6,
+      "medium": 1,
+      "low": 1
+    }
+  }
+}

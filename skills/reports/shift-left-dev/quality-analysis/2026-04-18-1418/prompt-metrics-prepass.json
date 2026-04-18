@@ -1,0 +1,74 @@
+{
+  "scanner": "prompt-craft-prepass",
+  "script": "prepass-prompt-metrics.py",
+  "version": "1.0.0",
+  "skill_path": "/Users/clay/Development/simpledev/skills/shift-left-dev",
+  "timestamp": "2026-04-18T13:28:30.907587+00:00",
+  "status": "info",
+  "skill_md_summary": {
+    "line_count": 106,
+    "token_estimate": 2216,
+    "overview_lines": 9,
+    "table_count": 1,
+    "table_lines": 7,
+    "fenced_block_count": 5,
+    "fenced_block_lines": 7,
+    "section_count": 5
+  },
+  "prompt_health": {
+    "total_prompts": 0,
+    "prompts_with_config_header": 0,
+    "prompts_with_progression": 0
+  },
+  "aggregate": {
+    "total_files_scanned": 1,
+    "total_token_estimate": 2216,
+    "total_waste_patterns": 0,
+    "total_back_references": 0
+  },
+  "resource_sizes": {},
+  "files": [
+    {
+      "file": "SKILL.md",
+      "line_count": 106,
+      "token_estimate": 2216,
+      "sections": [
+        {
+          "level": 2,
+          "title": "Overview",
+          "line": 8
+        },
+        {
+          "level": 2,
+          "title": "On Activation",
+          "line": 18
+        },
+        {
+          "level": 2,
+          "title": "Stages",
+          "line": 63
+        },
+        {
+          "level": 2,
+          "title": "Headless Output Contract",
+          "line": 81
+        },
+        {
+          "level": 2,
+          "title": "Subagent Failure Handling",
+          "line": 96
+        }
+      ],
+      "table_count": 1,
+      "table_lines": 7,
+      "fenced_block_count": 5,
+      "fenced_block_lines": 7,
+      "waste_patterns": [],
+      "back_references": [],
+      "has_config_header": false,
+      "has_progression": true,
+      "overview_lines": 9,
+      "is_skill_md": true
+    }
+  ]
+}

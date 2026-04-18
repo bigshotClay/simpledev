@@ -1,0 +1,436 @@
+{
+  "meta": {
+    "skill_name": "shift-left-dev",
+    "skill_path": "/Users/clay/Development/simpledev/skills/shift-left-dev",
+    "timestamp": "2026-04-18T14:18:00Z",
+    "scanner_count": 8
+  },
+  "narrative": "shift-left-dev is a production-quality orchestration skill with sophisticated crash-resume engineering, rigorous headless/interactive dual-mode parity, and a well-ordered quality gate sequence. Its core loop architecture — contract→test→code gated by coverage and adversarial review before merge — is implemented with a level of detail and resilience that most orchestration skills don't approach. The primary gaps are structural: five bare _bmad path references need {project-root} prefixes, three stage files have ambiguous or missing progression conditions, and state management is the one area where the skill's resilience posture doesn't match the rest of its engineering.",
+  "grade": "Good",
+  "broken": [
+    {
+      "title": "Bare _bmad references without {project-root} prefix",
+      "file": "SKILL.md",
+      "line": 20,
+      "detail": "Config loading uses bare relative paths _bmad/config.yaml and _bmad/config.user.yaml. An agent executing where the working directory is not the project root will fail to find config files or silently read wrong ones. 5 instances across lines 20, 27, and 28.",
+      "action": "Prefix all _bmad/ references with {project-root}/: use {project-root}/_bmad/config.yaml and {project-root}/_bmad/config.user.yaml throughout SKILL.md.",
+      "severity": "high",
+      "source": "path-standards"
+    }
+  ],
+  "opportunities": [
+    {
+      "name": "Progression Condition Gaps",
+      "description": "Three of five stage files have progression conditions that are missing, action-framed rather than state-asserting, or incomplete. references/02-development.md has no Stage Complete When section at all — the only advancement signal is buried in body prose. references/01-entry-gate.md has a completion checklist but the final item is an action rather than a verifiable state. references/04-review.md omits the report-verification step before the shadow-file routing check. Without anchored completion gates, agents executing under context compaction may advance stages before conditions are met or skip the state-file write.",
+      "severity": "high",
+      "impact": "Prevents agents from advancing stages prematurely, especially under context compaction; ensures PR is confirmed open before Stage 3 runs; ensures review report is verified before shadow routing.",
+      "action": "Add a Stage Complete When block to references/02-development.md with four checkable conditions (Forge completed, PR open and number recorded, state file written, next stage loaded). Reword references/01-entry-gate.md's final checklist item as a state assertion. Update references/04-review.md's Pass branch checklist to include the report-verification step before the shadow-file check.",
+      "finding_count": 3,
+      "findings": [
+        {
+          "title": "Missing Stage Complete When section entirely",
+          "file": "references/02-development.md",
+          "line": 42,
+          "detail": "The file ends after re-entry path instructions with no progression condition section. The fresh path criterion is embedded in body prose only.",
+          "source": "workflow-integrity"
+        },
+        {
+          "title": "Completion checklist uses action statement not state assertion",
+          "file": "references/01-entry-gate.md",
+          "line": 37,
+          "detail": "The final checklist item reads 'references/02-development.md has been loaded' — an action rather than a verifiable state. An AI could interpret the load action as the stage-end trigger without validating state.",
+          "source": "workflow-integrity"
+        },
+        {
+          "title": "Pass branch missing report-verification step before shadow check",
+          "file": "references/04-review.md",
+          "line": 56,
+          "detail": "The flow depends on two sequential checks (review report existence, then shadow file existence) but the checklist has no item confirming the review report verification step passed. An agent could check for the shadow file without first confirming the review report was written.",
+          "source": "workflow-integrity"
+        }
+      ]
+    },
+    {
+      "name": "State Management Resilience",
+      "description": "The state persistence mechanism is one of the skill's strongest features but has three related gaps sharing a root cause: the LLM is responsible for reading, merging, and writing the state JSON file. A process kill mid-write leaves a corrupt JSON file that the next invocation cannot parse, with undefined behavior. The agent must correctly track 9 state fields across stages, creating field-mismerge risk. Stage 5 uses {pr} and {coverage_pct} in the completion summary with no instruction to restore them from the state file if context was lost.",
+      "severity": "medium",
+      "impact": "Eliminates the partial-write corruption failure mode, reduces LLM state-tracking overhead by ~800 tokens per issue, and ensures Stage 5 completion summary is always accurate even after long-running headless sessions.",
+      "action": "Create scripts/state.py with read and write subcommands using an atomic write-then-rename pattern. Add a corruption guard: if the state file is present but unparseable, emit a clear error and halt. Add an explicit state-restore instruction at the top of references/05-merge-close.md: 'If {pr} or {coverage_pct} are not in context, restore them from {project-root}/planning/.shift-left-state-{n}.json before proceeding.'",
+      "finding_count": 3,
+      "findings": [
+        {
+          "title": "State file corruption from partial writes is unhandled",
+          "file": "SKILL.md",
+          "line": 51,
+          "detail": "If the state file is partially written (disk full, process kill), the next invocation attempts to JSON-parse a corrupt file. The behavior is undefined and could cause confusing failures far from the actual problem.",
+          "source": "enhancement"
+        },
+        {
+          "title": "LLM handles state file read/write with field-merge risk across 9 fields",
+          "file": "SKILL.md",
+          "line": 51,
+          "detail": "The LLM must correctly track and merge loop_count, pr, stage, last_re_entry_reason, coverage_pct, coverage_threshold, base_branch, coverage_xml_path, updated_at. Mismerging is a real failure mode. Estimated ~800 tokens of overhead per issue.",
+          "source": "script-opportunities"
+        },
+        {
+          "title": "Stage 5 has no instruction to restore state variables if context lost",
+          "file": "references/05-merge-close.md",
+          "line": 1,
+          "detail": "Stage 5 uses {pr}, {coverage_pct}, {loop_count}, {n}, and {base_branch} in its completion summary but has no fallback instruction to read the state file if these are absent from context after a long headless session.",
+          "source": "cohesion"
+        }
+      ]
+    },
+    {
+      "name": "Sentinel Role Under-Specified",
+      "description": "The skill has three related gaps around Sentinel's role. SKILL.md Overview frames Sentinel as an upstream-only dependency but Stage 3 actively invokes it mid-loop to expand test plans — creating a misleading picture. The Entry Gate checks for agent-dev availability but never checks for Sentinel, so if Sentinel is unavailable the skill fails mid-loop after Forge has already done expensive work. Both Sentinel invocations also lack ONLY return constraints, meaning Sentinel may prepend explanatory prose before the expected JSON, creating parse risk.",
+      "severity": "medium",
+      "impact": "Surfaces Sentinel unavailability before expensive Forge work begins; prevents JSON parse failures from prose-polluted Sentinel responses; gives readers an accurate mental model of Sentinel's role in the workflow.",
+      "action": "Update SKILL.md Overview to reflect Sentinel's dual role: 'Sentinel (agent-shift-left) authors the initial test plan and expands it during coverage-gap loop iterations.' Add a Sentinel availability check to check-prerequisites.py alongside the existing agent-dev check (soft warning, same pattern). Add 'Instruct Sentinel to return ONLY the following JSON and nothing else — no prose, no explanation' to both Sentinel invocations at references/03-coverage-gate.md:59 and references/04-review.md:50.",
+      "finding_count": 3,
+      "findings": [
+        {
+          "title": "SKILL.md Overview misrepresents Sentinel as upstream-only",
+          "file": "SKILL.md",
+          "line": 14,
+          "detail": "Overview states the skill 'runs after Sentinel has produced...' implying Sentinel is a pure upstream dependency. Stage 3 actively invokes Sentinel mid-loop to expand test plans when coverage gaps exist.",
+          "source": "cohesion"
+        },
+        {
+          "title": "No Sentinel availability check at Entry Gate",
+          "file": "references/01-entry-gate.md",
+          "line": 1,
+          "detail": "Stage 1 checks for agent-dev but not agent-shift-left. If Sentinel is unavailable, the skill fails mid-loop in Stage 3 after Forge has already done expensive work — a more disruptive failure point than Entry Gate would have been.",
+          "source": "cohesion"
+        },
+        {
+          "title": "Both Sentinel briefs lack ONLY return constraint",
+          "file": "references/03-coverage-gate.md",
+          "line": 59,
+          "detail": "Neither the Stage 3 nor Stage 4 Sentinel invocation specifies 'ONLY return' language. Sentinel may prepend explanatory prose before the JSON, causing parse risk and 100–500 tokens of unnecessary context per affected loop iteration.",
+          "source": "execution-efficiency"
+        }
+      ]
+    },
+    {
+      "name": "Navigability and Discoverability Gaps",
+      "description": "Four low-severity writing and structure issues reduce navigability without affecting correctness. The On Activation section handles 7 concerns in an unbroken 43-line block, burying the auto-resume logic a resuming agent needs to find quickly. The Stages routing table duplicates information also expressed as prose below it. The diff-cover tool constraint is buried mid-paragraph rather than surfaced as a guard. The diff-cover bypass isn't mentioned in the Overview, which states a '≥70%' invariant that is actually scoped to changed lines in legacy codebases.",
+      "severity": "low",
+      "impact": "Improves navigability for both human authors and executing agents; removes a stale-divergence risk between table and prose; makes the diff-cover constraint unmissable; gives Overview readers an accurate picture of coverage gating behavior.",
+      "action": "Add three lightweight sub-headers to On Activation (### Config & Project Root, ### Arguments, ### State & Resume). Add a Stage File column to the Stages routing table and remove the redundant prose. Surface the diff-cover constraint as a bolded guard at the top of that block in references/03-coverage-gate.md. Add one sentence to SKILL.md Overview: 'For existing codebases with legacy uncovered code, coverage is scoped to changed lines using diff-cover when pytest-cov or jacoco is detected.'",
+      "finding_count": 4,
+      "findings": [
+        {
+          "title": "On Activation is a 43-line unbroken procedural block",
+          "file": "SKILL.md",
+          "line": 19,
+          "detail": "The section handles config loading, project-root assertion, 7 arg definitions, headless guards, state initialization, auto-resume logic, and state-write protocol without internal organization. A resuming agent must scan the whole section to find auto-resume instructions.",
+          "source": "prompt-craft"
+        },
+        {
+          "title": "Stages table routing info duplicated in prose below",
+          "file": "SKILL.md",
+          "line": 73,
+          "detail": "A prose sentence after the routing table restates file paths that could become stale if the table changes. The table and prose contain slightly different representations of the same routing information.",
+          "source": "prompt-craft"
+        },
+        {
+          "title": "Diff-cover tool constraint buried mid-paragraph",
+          "file": "references/03-coverage-gate.md",
+          "line": 47,
+          "detail": "The 'Only applicable when tool is pytest-cov or jacoco' constraint is inline mid-paragraph. An agent under time pressure may miss it and attempt diff-cover on a Go or Ruby project.",
+          "source": "prompt-craft"
+        },
+        {
+          "title": "Diff-cover coverage scoping bypass not reflected in Overview",
+          "file": "SKILL.md",
+          "line": 14,
+          "detail": "SKILL.md states the loop invariant as '≥70%' absolutely, but Stage 3 scopes this to changed lines for legacy codebases using diff-cover. Users reading only the Overview get a misleading picture of when the gate can pass on sub-70% projects.",
+          "source": "cohesion"
+        }
+      ]
+    }
+  ],
+  "strengths": [
+    {
+      "title": "Crash-resume engineering",
+      "detail": "The universal PR pre-check at Stage 2 entry, state file persistence after every stage transition, --start-stage override with interactive warning, and --abandon escape hatch represent production-grade resilience thinking. The crash-resume pattern catches the case where Forge opened a PR but the orchestrator's state file was never written — a real failure mode specific to multi-agent handoffs."
+    },
+    {
+      "title": "Headless/interactive parity is exemplary",
+      "detail": "Every failure branch in every stage consistently provides both a structured JSON emission and an interactive halt, with exit_reason codes and actionable recovery instructions. The formal Headless Output Contract section, in-progress emissions, loop cap, and consistent error taxonomy are already CI-ready. The subagent failure classification (transient/permanent/unknown) gives CI operators meaningful diagnostic information."
+    },
+    {
+      "title": "Read-avoidance discipline in Stage 4",
+      "detail": "Stage 4's explicit guard ('Do not read the design doc, test plan, or PR diff yourself before delegating') and shadow-file verdict routing via ls rather than report content are the correct patterns and they are enforced explicitly. The orchestrator passes only two tokens (issue number, PR reference) to the Gauntlet rather than loading potentially thousands of lines of artifacts into its own context."
+    },
+    {
+      "title": "Loop convergence architecture",
+      "detail": "Both feedback loops (Stage 3 → Stage 2 on coverage gap, Stage 4 → Stage 2 on shadow findings) route through development with specific re-entry context. The loop cap with an operational halt — emitting the Gauntlet findings path and exact resume command — prevents infinite loops and gives engineers concrete recovery steps."
+    },
+    {
+      "title": "Fail-fast stage ordering",
+      "detail": "Entry Gate (cheap validation) precedes Development (expensive subagent), Coverage Gate precedes Review (expensive Gauntlet). The ordering correctly minimizes wasted tokens on doomed workflows and prevents expensive operations from running on inputs that would fail earlier gates."
+    },
+    {
+      "title": "Script delegation is excellent",
+      "detail": "The four existing scripts (check-prerequisites.py, check-coverage.py, parse-coverage-report.py, check-issue-closed.py) cover the highest-cost deterministic operations correctly. No stage asks the agent to parse output formats, count items, or validate structure itself. Intelligence placement is appropriate: deterministic work is scripted, judgment calls belong to the agent."
+    },
+    {
+      "title": "Loop invariant stated upfront with prerequisites",
+      "detail": "Lines 14–16 of SKILL.md give the executing agent the coverage gate (≥70%) and prerequisite position (Architect + Sentinel outputs required) before any procedure. These two facts prevent an enormous class of incorrect execution paths before the workflow begins."
+    }
+  ],
+  "detailed_analysis": {
+    "structure": {
+      "assessment": "The skill has a complete stage file set with no missing or orphaned stages, a frontmatter name that matches the folder exactly, and correctly ordered required sections. The pre-pass confirms zero structural gaps. The five bare _bmad path references in SKILL.md are the only hard-broken items; the three progression condition findings are framing issues that affect AI reliability rather than logic failures.",
+      "findings": []
+    },
+    "craft": {
+      "assessment": "SKILL.md is appropriately lean at 106 lines (~2,216 tokens) for a complex multi-stage orchestration workflow. Progressive disclosure is used correctly — all stage logic lives in references/ where it belongs. All five reference files are self-contained with no back-references to SKILL.md, and variable naming is consistent across files. The primary craft weakness is the unstructured On Activation section and the Stages table duplication, both covered in the Navigability theme.",
+      "overview_quality": "appropriate",
+      "progressive_disclosure": "good",
+      "findings": [
+        {
+          "title": "Stages routing prose below table duplicates table content",
+          "file": "SKILL.md",
+          "line": 73,
+          "detail": "The routing instruction sentence after the Stages table could become stale if the table changes. Adding a Stage File column to the table would consolidate both representations.",
+          "source": "prompt-craft"
+        }
+      ]
+    },
+    "cohesion": {
+      "assessment": "shift-left-dev achieves strong cohesion across most dimensions. Stage flow is logically ordered, the loop convergence mechanism is well-designed, and external agent roles are non-overlapping and clearly specified. The moderate gap in cohesion is around the Sentinel relationship (covered in Theme 3) and two residual low-severity items: --abandon silently discards an open PR, and the Entry Gate doesn't validate test plan content beyond existence.",
+      "dimensions": {
+        "stage_flow": {
+          "score": "strong",
+          "notes": "Clean 5-stage progression: validation before expensive work, coverage gate before review, terminal merge stage. Both feedback loops route through Development with specific re-entry context."
+        },
+        "purpose_alignment": {
+          "score": "strong",
+          "notes": "Loop invariant (≥70% coverage + no Medium+ Gauntlet findings) is enforced by Stage 3 and Stage 4 respectively with no bypass paths that would violate it."
+        },
+        "complexity_appropriateness": {
+          "score": "strong",
+          "notes": "Five stages for a full TDD-gated development loop with quality gates, adversarial review, loop convergence, state persistence, headless/interactive modes, and multi-agent orchestration is lean rather than over-engineered."
+        },
+        "gap_and_redundancy": {
+          "score": "moderate",
+          "notes": "Sentinel availability gap at Entry Gate, Stage 5 state restore gap, --abandon silent PR gap, no test plan content validation. Coverage percentage carried implicitly across three stages."
+        },
+        "dependency_graph": {
+          "score": "strong",
+          "notes": "Clean sequential dependencies, all handoffs explicit and enforced through stage-loading sequence. No circular dependencies."
+        },
+        "external_integration": {
+          "score": "strong",
+          "notes": "Three agents with non-overlapping roles, consistent invocation pattern (brief → produce → validate → route), read-avoidance guard, failure classification taxonomy."
+        }
+      },
+      "findings": [
+        {
+          "title": "--abandon silently discards open PR number without notifying user",
+          "file": "SKILL.md",
+          "line": 1,
+          "detail": "--abandon deletes the state file and exits. If {pr} is recorded in the state file, there may be an open pull request the user doesn't know to close. The skill silently discards this information.",
+          "source": "cohesion"
+        },
+        {
+          "title": "No test plan content validation at Entry Gate",
+          "file": "references/01-entry-gate.md",
+          "line": 1,
+          "detail": "check-prerequisites.py confirms the test plan file exists but does not verify it has usable content. A zero-case or stub test plan passes Entry Gate and would cause Forge to write minimal tests, triggering a coverage gap loop that could have been caught earlier.",
+          "source": "cohesion"
+        }
+      ]
+    },
+    "efficiency": {
+      "assessment": "The skill has strong efficiency discipline: parallel config load at startup, read-avoidance guard in Stage 4, shadow-file verdict via ls rather than content read, fail-fast stage ordering, and state persistence for crash-resume. The pre-pass dependency graph found no structural parallelization issues. The two actionable efficiency findings are missing ONLY return constraints on Sentinel briefs (covered in Theme 3) and a missed parallelization opportunity in Stage 5.",
+      "findings": [
+        {
+          "title": "Stage 5 CI check and issue-closed check are sequential when both could be batched",
+          "file": "references/05-merge-close.md",
+          "line": 30,
+          "detail": "After merge, gh run list and python3 scripts/check-issue-closed.py are run sequentially. They are fully independent operations touching different systems (GitHub Actions vs. GitHub Issues). Batching both in one parallel message saves one round-trip latency per successful completion.",
+          "source": "execution-efficiency"
+        }
+      ]
+    },
+    "experience": {
+      "assessment": "The skill is headless-ready with well-implemented --headless path, structured JSON contract, in-progress emissions, and error taxonomy. The interactive path is considerate — soft warnings don't hard-stop first-timers. The primary friction points are oriented toward new users (no pre-flight orientation) and CI automators (no timeout bound, no --output-file flag). Two small additions would complete the CI integration story.",
+      "journeys": [
+        {
+          "archetype": "first-timer",
+          "summary": "Immediately hits config reads and prerequisite validation with no 'what you need before starting' orientation. Entry Gate soft warnings are considerate, but a first-timer who doesn't know what planning/designs/ is gets a halt pointing to other agents without context on why this workflow requires upstream artifacts.",
+          "friction_points": [
+            "No pre-flight orientation explaining what the skill needs before it starts",
+            "Halt messages point to agent-architect and agent-shift-left without explaining why those artifacts are required"
+          ],
+          "bright_spots": [
+            "Entry Gate warnings are soft notices — first-timers aren't hard-stopped for advisory issues",
+            "Error messages correctly name the next step (which agent to run)"
+          ]
+        },
+        {
+          "archetype": "expert",
+          "summary": "The expert using --headless --issue N is well-served with a complete output contract and in-progress emissions. Minor friction: skipping Stage 1 requires knowing its internal stage number, and there is no --dry-run mode to validate prerequisites without invoking Forge.",
+          "friction_points": [
+            "--start-stage 2 requires knowing Stage 1 = Entry Gate; no semantic --skip-entry-gate flag",
+            "No --dry-run or --check-only mode to validate prerequisites without invoking Forge"
+          ],
+          "bright_spots": [
+            "Well-specified headless contract with consistent structured JSON",
+            "In-progress emissions give CI visibility into long-running loops"
+          ]
+        },
+        {
+          "archetype": "confused",
+          "summary": "A user expecting pair-programming help who triggers this skill by accident gets the Entry Gate failure immediately. Error messages point to the right next steps, but there is no disambiguation moment before the skill dives in.",
+          "friction_points": [
+            "No disambiguation before diving into config reads and validation",
+            "A confused user won't know whether they need shift-left-dev or a different skill"
+          ],
+          "bright_spots": [
+            "Error messages name the correct next agents (agent-architect, agent-shift-left)"
+          ]
+        },
+        {
+          "archetype": "edge-case",
+          "summary": "A monorepo or exotic stack user hits 'language undetected' halt in Stage 3. In interactive mode the skill asks for the coverage command with no guidance on how to find it. Stage 4 shadow routing has a silent false-positive risk when the shadows directory doesn't exist on a fresh project.",
+          "friction_points": [
+            "Language undetected halt asks for coverage command without guidance on how to find it",
+            "Stage 4 ls for shadow files is indistinguishable from directory-not-found vs. empty directory"
+          ],
+          "bright_spots": [
+            "--coverage-command flag provides a clean escape hatch for known environments",
+            "Language detection covers common cases (pytest-cov, Jest, Go, JaCoCo)"
+          ]
+        },
+        {
+          "archetype": "hostile-environment",
+          "summary": "State file corruption from a partial write (disk full, process kill) is unhandled — the next invocation gets an undefined JSON parse failure with no clear error. The merge failure case in Stage 5 provides no retry guidance or manual-completion path.",
+          "friction_points": [
+            "State file corruption from partial writes results in undefined behavior with confusing failures",
+            "gh pr merge failure in Stage 5 has no retry guidance or instructions for completing the merge manually"
+          ],
+          "bright_spots": [
+            "Crash-resume via state file handles the common case of normal interruptions robustly",
+            "The 'already merged' case in Stage 5 is explicitly handled"
+          ]
+        },
+        {
+          "archetype": "automator",
+          "summary": "The CI pipeline automator is well-served by the headless contract, in-progress emissions, and loop cap. Two gaps prevent complete out-of-the-box CI integration: no wall-clock timeout means a hanging Gauntlet blocks CI indefinitely, and all output goes to stdout mixed together without an --output-file flag.",
+          "friction_points": [
+            "No --timeout-minutes flag — a hanging subagent blocks CI indefinitely with no escape valve",
+            "Terminal JSON and in-progress emissions share stdout — a CI parser must differentiate them"
+          ],
+          "bright_spots": [
+            "Complete structured JSON contract with consistent exit_reason codes",
+            "--abandon flag is excellent for CI cleanup scenarios",
+            "Loop cap prevents runaway infinite loops in CI"
+          ]
+        }
+      ],
+      "autonomous": {
+        "potential": "headless-ready",
+        "notes": "The skill already has a well-implemented headless path with structured output, in-progress emissions, and error taxonomy. Adding --timeout-minutes and --output-file would complete the CI integration story and make this skill invocable from GitHub Actions or any pipeline with zero shell scripting around it."
+      },
+      "findings": [
+        {
+          "title": "No pre-flight orientation for new users before prerequisite validation",
+          "file": "SKILL.md",
+          "line": 1,
+          "detail": "The skill dives immediately into config reads and validation. A first-timer who doesn't know what planning/designs/ is gets a halt with a pointer to another agent but no explanation of why these artifacts are required before shift-left-dev can run.",
+          "source": "enhancement"
+        },
+        {
+          "title": "Stage 4 shadow check indistinguishable from directory-not-found",
+          "file": "references/04-review.md",
+          "line": 36,
+          "detail": "The pass/fail verdict is determined by ls on planning/shadows/issue-{n}-*.md. On a fresh project where the shadows directory doesn't exist, ls returns non-zero. The skill treats no shadow file as a pass signal but cannot distinguish an empty directory from a missing one.",
+          "source": "enhancement"
+        },
+        {
+          "title": "No --timeout-minutes CI timeout bound",
+          "file": "SKILL.md",
+          "line": 1,
+          "detail": "The loop cap bounds iteration count but not wall-clock time. A hanging Gauntlet review or Forge invocation blocks CI indefinitely. The only bound is 3 loop iterations — if each takes 30+ minutes, the pipeline blocks for 90+ minutes with no escape.",
+          "source": "enhancement"
+        },
+        {
+          "title": "No --output-file flag for terminal JSON in headless mode",
+          "file": "SKILL.md",
+          "line": 1,
+          "detail": "All output (in-progress emissions and terminal JSON) goes to stdout mixed together. A CI parser must differentiate status:in_progress from status:success. An --output-file flag for terminal JSON would make CI integration cleaner.",
+          "source": "enhancement"
+        }
+      ]
+    },
+    "scripts": {
+      "assessment": "The skill's four existing scripts cover the highest-cost deterministic operations correctly with appropriate Python delegation. Three additional script candidates remain: check-pr-state.py for Stage 2 PR detection (~525 tokens saved over a 3-loop run), check-gauntlet-artifacts.py for Stage 4 routing (~375 tokens), and state.py for atomic state file management (~900 tokens plus reliability). Together these represent approximately 1,870 tokens per issue currently delegated to the LLM. The scripts scanner found 4 medium findings for uv not found on PATH — these are scanner environment issues, not script quality issues; 0 lint issues were found in 4 files.",
+      "token_savings": "~1,870 tokens/issue (~18,700 tokens for a 10-issue sprint)",
+      "findings": [
+        {
+          "title": "PR state check in Stage 2 is a clean script candidate",
+          "file": "references/02-development.md",
+          "line": 17,
+          "detail": "The LLM runs gh pr list, interprets JSON, and applies two conditional decisions on every Stage 2 entry (potentially 3+ times per issue). A check-pr-state.py script returning {status, pr} would save ~150 tokens per Stage 2 entry and is reusable across any skill managing feature branches.",
+          "source": "script-opportunities"
+        },
+        {
+          "title": "Gauntlet artifact existence checks in Stage 4 are a script candidate",
+          "file": "references/04-review.md",
+          "line": 26,
+          "detail": "Two sequential ls glob commands with routing logic could be replaced by check-gauntlet-artifacts.py returning {review_report, shadow_file} as structured JSON. Saves ~100 tokens per Stage 4 entry and removes shell command interpretation from the LLM.",
+          "source": "script-opportunities"
+        }
+      ]
+    }
+  },
+  "recommendations": [
+    {
+      "rank": 1,
+      "action": "Fix 5 bare _bmad path references in SKILL.md (lines 20, 27, 28) — prefix all _bmad/ references with {project-root}/. These are the only hard-broken items that will cause runtime failures on projects where CWD is not the project root.",
+      "resolves": 5,
+      "effort": "low"
+    },
+    {
+      "rank": 2,
+      "action": "Add Stage Complete When block to references/02-development.md, reword references/01-entry-gate.md final checklist item as a state assertion, and add report-verification step to references/04-review.md Pass branch. These three progression condition fixes address the highest-reliability structural gap.",
+      "resolves": 3,
+      "effort": "low"
+    },
+    {
+      "rank": 3,
+      "action": "Create scripts/state.py with atomic read/write (write-then-rename) and corruption guard. Add explicit state-restore instruction at top of references/05-merge-close.md. This eliminates the state corruption failure mode and reduces ~800 tokens of LLM state-tracking overhead per issue.",
+      "resolves": 3,
+      "effort": "medium"
+    },
+    {
+      "rank": 4,
+      "action": "Add Sentinel availability check to check-prerequisites.py (soft warning, same pattern as agent-dev check). Add 'ONLY return' constraint language to both Sentinel invocations in references/03-coverage-gate.md:59 and references/04-review.md:50. Update SKILL.md Overview to reflect Sentinel's dual role.",
+      "resolves": 3,
+      "effort": "low"
+    },
+    {
+      "rank": 5,
+      "action": "Add three sub-headers to On Activation (### Config & Project Root, ### Arguments, ### State & Resume). Add Stage File column to Stages routing table and remove redundant prose. Add bolded diff-cover tool guard at top of that block in references/03-coverage-gate.md. Add one sentence to SKILL.md Overview about diff-scoped coverage for legacy codebases.",
+      "resolves": 4,
+      "effort": "low"
+    },
+    {
+      "rank": 6,
+      "action": "Create check-pr-state.py and check-gauntlet-artifacts.py scripts. Batch Stage 5 CI check and issue-closed check into a single parallel message. Together these save ~900 tokens per issue and remove shell command interpretation from two critical routing decisions.",
+      "resolves": 3,
+      "effort": "medium"
+    },
+    {
+      "rank": 7,
+      "action": "Add --timeout-minutes flag with state-file write and structured halted JSON on timeout. Add --output-file flag to write terminal JSON separately from stdout. These two additions complete the CI integration story.",
+      "resolves": 2,
+      "effort": "medium"
+    }
+  ]
+}

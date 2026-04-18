@@ -1,0 +1,127 @@
+{
+  "scanner": "workflow-integrity-prepass",
+  "script": "prepass-workflow-integrity.py",
+  "version": "1.0.0",
+  "skill_path": "/Users/clay/Development/simpledev/skills/shift-left-dev",
+  "timestamp": "2026-04-18T13:28:26.261069+00:00",
+  "status": "warning",
+  "metadata": {
+    "frontmatter": {
+      "name": "shift-left-dev",
+      "description": "TDD development loop from shift-left plan to merged PR. Use when user says 'start development', 'implement issue', or 'run the dev loop'."
+    },
+    "sections": [
+      {
+        "level": 2,
+        "title": "Overview",
+        "line": 8
+      },
+      {
+        "level": 2,
+        "title": "On Activation",
+        "line": 18
+      },
+      {
+        "level": 2,
+        "title": "Stages",
+        "line": 63
+      },
+      {
+        "level": 2,
+        "title": "Headless Output Contract",
+        "line": 81
+      },
+      {
+        "level": 2,
+        "title": "Subagent Failure Handling",
+        "line": 96
+      }
+    ],
+    "workflow_type": "complex"
+  },
+  "stage_summary": {
+    "total_stages": 5,
+    "referenced": [
+      "references/01-entry-gate.md",
+      "references/02-development.md",
+      "references/03-coverage-gate.md",
+      "references/04-review.md",
+      "references/05-merge-close.md"
+    ],
+    "actual": [
+      "01-entry-gate.md",
+      "02-development.md",
+      "03-coverage-gate.md",
+      "04-review.md",
+      "05-merge-close.md"
+    ],
+    "missing_stages": [],
+    "orphaned_stages": []
+  },
+  "prompt_details": [
+    {
+      "file": "references/01-entry-gate.md",
+      "has_config_header": true,
+      "has_progression": false
+    },
+    {
+      "file": "references/02-development.md",
+      "has_config_header": true,
+      "has_progression": false
+    },
+    {
+      "file": "references/03-coverage-gate.md",
+      "has_config_header": true,
+      "has_progression": true
+    },
+    {
+      "file": "references/04-review.md",
+      "has_config_header": true,
+      "has_progression": false
+    },
+    {
+      "file": "references/05-merge-close.md",
+      "has_config_header": true,
+      "has_progression": true
+    }
+  ],
+  "issues": [
+    {
+      "file": "references/01-entry-gate.md",
+      "line": 37,
+      "severity": "high",
+      "category": "progression",
+      "issue": "No progression condition keywords found"
+    },
+    {
+      "file": "references/02-development.md",
+      "line": 42,
+      "severity": "high",
+      "category": "progression",
+      "issue": "No progression condition keywords found"
+    },
+    {
+      "file": "references/03-coverage-gate.md",
+      "line": 27,
+      "severity": "low",
+      "category": "language",
+      "issue": "Polite \"please\" \u2014 use direct imperative"
+    },
+    {
+      "file": "references/04-review.md",
+      "line": 56,
+      "severity": "high",
+      "category": "progression",
+      "issue": "No progression condition keywords found"
+    }
+  ],
+  "summary": {
+    "total_issues": 4,
+    "by_severity": {
+      "critical": 0,
+      "high": 3,
+      "medium": 0,
+      "low": 1
+    }
+  }
+}

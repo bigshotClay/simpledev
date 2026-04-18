@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BMad Method · Quality Analysis: shift-left-dev</title>
+<style>
+:root {
+  --bg: #0d1117; --surface: #161b22; --surface2: #21262d; --border: #30363d;
+  --text: #e6edf3; --text-muted: #8b949e; --text-dim: #6e7681;
+  --critical: #f85149; --high: #f0883e; --medium: #d29922; --low: #58a6ff;
+  --strength: #3fb950; --suggestion: #a371f7;
+  --accent: #58a6ff; --accent-hover: #79c0ff;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #ffffff; --surface: #f6f8fa; --surface2: #eaeef2; --border: #d0d7de;
+    --text: #1f2328; --text-muted: #656d76; --text-dim: #8c959f;
+    --critical: #cf222e; --high: #bc4c00; --medium: #9a6700; --low: #0969da;
+    --strength: #1a7f37; --suggestion: #8250df;
+    --accent: #0969da; --accent-hover: #0550ae;
+  }
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.5; padding: 2rem; max-width: 900px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+.subtitle { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem; }
+.subtitle a { color: var(--accent); text-decoration: none; }
+.subtitle a:hover { text-decoration: underline; }
+.grade { font-size: 2.5rem; font-weight: 700; margin: 0.5rem 0; }
+.grade-Excellent { color: var(--strength); }
+.grade-Good { color: var(--low); }
+.grade-Fair { color: var(--medium); }
+.grade-Poor { color: var(--critical); }
+.narrative { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem; line-height: 1.6; }
+.badge { display: inline-flex; align-items: center; padding: 0.15rem 0.5rem; border-radius: 2rem; font-size: 0.75rem; font-weight: 600; }
+.badge-critical { background: color-mix(in srgb, var(--critical) 20%, transparent); color: var(--critical); }
+.badge-high { background: color-mix(in srgb, var(--high) 20%, transparent); color: var(--high); }
+.badge-medium { background: color-mix(in srgb, var(--medium) 20%, transparent); color: var(--medium); }
+.badge-low { background: color-mix(in srgb, var(--low) 20%, transparent); color: var(--low); }
+.badge-strength { background: color-mix(in srgb, var(--strength) 20%, transparent); color: var(--strength); }
+.section { border: 1px solid var(--border); border-radius: 0.5rem; margin: 0.75rem 0; overflow: hidden; }
+.section-header { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; background: var(--surface); cursor: pointer; user-select: none; }
+.section-header:hover { background: var(--surface2); }
+.section-header .arrow { font-size: 0.7rem; transition: transform 0.15s; color: var(--text-muted); width: 1rem; }
+.section-header.open .arrow { transform: rotate(90deg); }
+.section-header .label { font-weight: 600; flex: 1; }
+.section-header .count { font-size: 0.8rem; color: var(--text-muted); }
+.section-header .actions { display: flex; gap: 0.5rem; }
+.section-body { display: none; }
+.section-body.open { display: block; }
+.item { padding: 0.75rem 1rem; border-top: 1px solid var(--border); }
+.item:hover { background: var(--surface); }
+.item-title { font-weight: 600; font-size: 0.9rem; }
+.item-file { font-family: var(--mono); font-size: 0.75rem; color: var(--text-muted); }
+.item-desc { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem; }
+.item-action { font-size: 0.85rem; margin-top: 0.25rem; }
+.item-action strong { color: var(--strength); }
+.opp { padding: 1rem; border-top: 1px solid var(--border); }
+.opp-header { display: flex; align-items: center; gap: 0.75rem; }
+.opp-name { font-weight: 600; font-size: 1rem; flex: 1; }
+.opp-count { font-size: 0.8rem; color: var(--text-muted); }
+.opp-desc { font-size: 0.9rem; color: var(--text-muted); margin: 0.5rem 0; }
+.opp-impact { font-size: 0.85rem; color: var(--text-dim); font-style: italic; }
+.opp-findings { margin-top: 0.75rem; padding-left: 1rem; border-left: 2px solid var(--border); display: none; }
+.opp-findings.open { display: block; }
+.opp-finding { font-size: 0.85rem; padding: 0.25rem 0; color: var(--text-muted); }
+.opp-finding .source { font-size: 0.75rem; color: var(--text-dim); }
+.btn { background: none; border: 1px solid var(--border); border-radius: 0.25rem; padding: 0.3rem 0.7rem; cursor: pointer; color: var(--text-muted); font-size: 0.8rem; transition: all 0.15s; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn.copied { border-color: var(--strength); color: var(--strength); }
+.strength-item { padding: 0.5rem 1rem; border-top: 1px solid var(--border); }
+.strength-item .title { font-weight: 600; font-size: 0.9rem; color: var(--strength); }
+.strength-item .detail { font-size: 0.85rem; color: var(--text-muted); }
+.analysis-section { padding: 0.75rem 1rem; border-top: 1px solid var(--border); }
+.analysis-section h4 { font-size: 0.9rem; margin-bottom: 0.25rem; }
+.analysis-section p { font-size: 0.85rem; color: var(--text-muted); }
+.analysis-finding { font-size: 0.85rem; padding: 0.25rem 0 0.25rem 1rem; border-left: 2px solid var(--border); margin: 0.25rem 0; color: var(--text-muted); }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; }
+.modal-overlay.visible { display: flex; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: 0.5rem; padding: 1.5rem; width: 90%; max-width: 700px; max-height: 80vh; overflow-y: auto; }
+.modal h3 { margin-bottom: 0.75rem; }
+.modal pre { background: var(--bg); border: 1px solid var(--border); border-radius: 0.375rem; padding: 1rem; font-family: var(--mono); font-size: 0.8rem; white-space: pre-wrap; word-wrap: break-word; max-height: 50vh; overflow-y: auto; }
+.modal-actions { display: flex; gap: 0.75rem; margin-top: 1rem; justify-content: flex-end; }
+.recs { padding: 0.75rem 1rem; border-top: 1px solid var(--border); }
+.rec { padding: 0.3rem 0; font-size: 0.9rem; }
+.rec-rank { font-weight: 700; color: var(--accent); margin-right: 0.5rem; }
+.rec-resolves { font-size: 0.8rem; color: var(--text-dim); }
+</style>
+</head>
+<body>
+
+<div style="color:#a371f7;font-size:0.8rem;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:0.25rem">BMad Method</div>
+<h1>Quality Analysis: <span id="skill-name"></span></h1>
+<div class="subtitle" id="subtitle"></div>
+
+<div id="grade-area"></div>
+<div class="narrative" id="narrative"></div>
+
+<div id="broken-section"></div>
+<div id="opportunities-section"></div>
+<div id="strengths-section"></div>
+<div id="recommendations-section"></div>
+<div id="detailed-section"></div>
+
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h3 id="modal-title">Generated Prompt</h3>
+    <pre id="modal-content"></pre>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Close</button>
+      <button class="btn btn-primary" onclick="copyModal()">Copy to Clipboard</button>
+    </div>
+  </div>
+</div>
+
+<script id="report-data" type="application/json">{"meta": {"skill_name": "shift-left-dev", "skill_path": "skills/shift-left-dev", "timestamp": "2026-04-17T21:41:00Z", "scanner_count": 8}, "narrative": "shift-left-dev is a lean, well-architected TDD orchestration skill with a clean loop invariant, explicit routing logic, and correct intelligence placement throughout. Its primary weaknesses are structural: stage files live in a references/ subdirectory rather than the skill root (breaking tooling conventions), the development loop has no iteration cap (an infinite-loop risk), and subagent interactions return unstructured prose where compact JSON return contracts would keep parent context lean and routing deterministic. Addressing loop-safety and adding return contracts would elevate this from Good to Excellent.", "grade": "Good", "broken": [{"title": "Stage files in wrong location — breaks tooling conventions", "file": "SKILL.md", "line": 34, "detail": "Numbered stage files (01-entry-gate.md through 05-merge-close.md) live in references/ rather than the skill root. The workflow-integrity pre-pass reported a critical 'missing stage' error as a direct consequence. Any tooling that follows the BMad convention will identify this skill as broken.", "action": "Move 01-entry-gate.md through 05-merge-close.md to the skill root and update routing references in SKILL.md to remove the references/ prefix. Reserve references/ for genuinely supplemental material.", "severity": "high", "source": "workflow-integrity-analysis"}], "opportunities": [{"name": "Missing Subagent Return Contracts", "description": "The skill invokes Forge, Sentinel, and the Gauntlet at multiple points but defines no return format for any of them. After the Gauntlet completes, the parent reads the full review report — potentially hundreds of lines — just to extract a single routing boolean. After Sentinel finishes in Stages 3 and 4, the parent waits for natural-language confirmation instead of a parseable signal. This bloats parent context across every loop iteration and makes routing fragile to agent output style variation.", "severity": "medium", "impact": "Eliminates parent context bloat across all loop iterations, makes routing deterministic regardless of report length, allows Gauntlet to evolve its report format independently of the orchestrator. Estimated savings: 700–2800 tokens per loop iteration.", "action": "Define compact JSON return contracts for each subagent: Gauntlet emits {\"verdict\": \"pass|fail\", \"medium_plus_count\": N, \"report_path\": \"...\"} directly to parent, eliminating the read-report step. Sentinel returns {\"status\": \"done\", \"test_plan_path\": \"...\", \"cases_added\": N} from Stage 3 and {\"status\": \"done\", \"test_plan_path\": \"...\", \"pr_comment_posted\": true} from Stage 4. Add a failure clause to each invocation: if agent is unavailable or errors, report agent name, failure point, and manual recovery steps.", "finding_count": 7, "findings": [{"title": "Parent reads full Gauntlet review report to determine routing verdict", "file": "references/04-review.md", "line": 22, "detail": "After Gauntlet completes, parent is told to read the full review report before routing. Report can be hundreds of lines; parent only needs a pass/fail verdict and medium_plus_count.", "source": "execution-efficiency-analysis"}, {"title": "No return format constraint on Sentinel invocation in Coverage Gate", "file": "references/03-coverage-gate.md", "line": 27, "detail": "Sentinel is invoked with no output format specification. Without a return contract, Sentinel may produce verbose prose, bloating parent context with no routing value.", "source": "execution-efficiency-analysis"}, {"title": "No return format constraint on Sentinel invocation in Review stage", "file": "references/04-review.md", "line": 25, "detail": "Same issue as Coverage Gate: Sentinel invocation at Stage 4 has no structured return contract, leaving the parent to wait for natural-language confirmation.", "source": "execution-efficiency-analysis"}, {"title": "No fallback when a subagent is unavailable or errors", "file": "SKILL.md", "line": 0, "detail": "Forge, Sentinel, and the Gauntlet are invoked with no fallback if unavailable, crashed, or returning unparseable output. The loop stalls silently with no recovery guidance.", "source": "enhancement-opportunities-analysis"}, {"title": "No structured output artifact at Stage 5 — skill not composable", "file": "references/05-merge-close.md", "line": 0, "detail": "The skill produces a merged PR but no structured summary artifact (coverage achieved, loop count, Gauntlet findings). Downstream orchestrators cannot read completion state without parsing prose.", "source": "enhancement-opportunities-analysis"}, {"title": "No headless/pipeline mode despite fully auto-resolvable stage logic", "file": "SKILL.md", "line": 0, "detail": "All stage transitions are routing decisions, not conversations. A headless flag, start_stage parameter, and structured output contract would enable CI/pipeline invocation with minimal changes.", "source": "enhancement-opportunities-analysis"}, {"title": "No explicit PR state verification before re-entering development loop", "file": "references/02-development.md", "line": 0, "detail": "Loop re-entry tells Forge to use resume-from-update with existing PR number, but doesn't verify the PR is still open. If PR was inadvertently closed between iterations, Forge will push to a closed PR.", "source": "skill-cohesion-analysis"}]}, {"name": "No Loop-Termination Safeguard", "description": "The coverage-gap and shadow-findings loops have no exit condition other than passing both quality gates. In adversarial conditions — a flaky test suite, a Gauntlet configuration that surfaces the same architectural pattern repeatedly, or a legacy codebase with deep coverage debt — the workflow iterates indefinitely with no circuit breaker, escalation path, or human intervention trigger. There is also no progress indicator, so in a long-running loop the user has no ambient sense of their position.", "severity": "medium", "impact": "Prevents infinite loops in adversarial conditions, adds user-facing progress visibility, and prevents the coverage gate from inflating work scope in legacy codebases. Makes the skill safe to run without supervision.", "action": "Add a loop iteration counter to the re-entry carry-forward context. After 3 iterations without convergence, halt with a diagnostic message: 'This issue has looped {N} times without converging — review the Gauntlet's latest findings manually; there may be a systemic issue test-plan iteration cannot resolve.' Add a lightweight stage-and-iteration prefix to each stage's opening message (e.g., [Shift-Left | Stage 2/5 | Loop 2]) for ambient position awareness. Consider configuring diff-cover for coverage gating in legacy codebases to scope the gate to changed lines only.", "finding_count": 4, "findings": [{"title": "No loop iteration cap: workflow loops indefinitely if quality gates never converge", "file": "SKILL.md", "line": 0, "detail": "Stages 2–4 form a feedback loop with no defined maximum iteration count, no escalation path, and no guidance for non-convergent scenarios. A pathological loop could run forever.", "source": "skill-cohesion-analysis"}, {"title": "No loop iteration cap (independent confirmation)", "file": "SKILL.md", "line": 0, "detail": "Same infinite-loop risk identified independently: no escape hatch if Sentinel keeps adding test cases Forge implements incorrectly, or if Gauntlet surfaces the same findings repeatedly.", "source": "enhancement-opportunities-analysis"}, {"title": "No progress indicator across stages", "file": "SKILL.md", "line": 0, "detail": "The skill moves through up to five stages silently with no convention for communicating current stage, loop count, or iteration progress. In long-running loops the user has no ambient position awareness.", "source": "enhancement-opportunities-analysis"}, {"title": "Coverage gate applies total project coverage — inflates work in legacy codebases", "file": "references/03-coverage-gate.md", "line": 0, "detail": "The 70% threshold applies to total project coverage. If an existing codebase has 40% coverage and the new feature is fully covered, the loop will still fail and route Sentinel to add tests for legacy paths — outside this issue's scope.", "source": "enhancement-opportunities-analysis"}]}, {"name": "Deterministic Work Left in Prompts", "description": "The Entry Gate performs three fully deterministic checks (GitHub issue status, design file existence, test plan file existence) entirely within the LLM, consuming 250–350 tokens of instruction and reasoning per invocation. After the coverage run, the parent parses verbose raw tool output to extract a single number — work that a regex script handles in zero LLM tokens. These are high-ROI, low-risk script additions that match the existing check-coverage.py pattern.", "severity": "medium", "impact": "Saves 480–870 tokens per full loop iteration (~1,000–1,700 tokens for a two-loop run), improves routing accuracy by replacing raw tool output with structured JSON, and creates reusable utilities for sibling skills in the suite.", "action": "Add check-prerequisites.py that runs before Stage 1 reasoning begins and returns compact JSON ({\"status\": \"pass\"} or {\"status\": \"fail\", \"missing\": [...]}). Add parse-coverage-report.py as a companion to check-coverage.py — accepts raw tool output, returns {\"coverage_pct\": N, \"uncovered\": [...]}. These two scripts form a natural pair; the coverage parser has high reuse potential across any skill that gates on coverage.", "finding_count": 3, "findings": [{"title": "Entry Gate prerequisite validation is fully deterministic — should be a script", "file": "references/01-entry-gate.md", "line": 14, "detail": "Running gh issue view, checking two file paths, and composing pass/fail messages are all deterministic operations. A check-prerequisites.py script would eliminate ~250–350 tokens of LLM work per invocation and run on every skill activation.", "source": "script-opportunities-analysis"}, {"title": "Coverage output parsing from verbose tool output is fully deterministic — should be a script", "file": "references/03-coverage-gate.md", "line": 22, "detail": "Extracting a coverage percentage and uncovered file list from pytest-cov or Jest output is pattern-matching. A parse-coverage-report.py script would save 150–400 tokens per coverage run and eliminate parsing errors from tool version output variations.", "source": "script-opportunities-analysis"}, {"title": "Merge & Close issue-close verification is fully deterministic — should be a script", "file": "references/05-merge-close.md", "line": 18, "detail": "Checking whether the PR body contains 'closes #N' and whether the issue is still open are deterministic string/API operations. Saves ~80–120 tokens per invocation.", "source": "script-opportunities-analysis"}]}, {"name": "Structural and Documentation Gaps", "description": "Several minor issues cluster around documentation quality and configuration hygiene. The hardcoded 'Clay' reference in Stage 5 makes the skill non-portable. Stage files have no config headers, meaning communication language context is lost if SKILL.md is compacted out during a long multi-loop run. A coverage script failure path (undetected language) is unhandled in Stage 3. The glob-style stage-loading instruction reuses the issue number variable in a different sense.", "severity": "low", "impact": "Improves skill portability, resilience during context compaction in multi-loop scenarios, and robustness against edge-case tool failures. Most fixes are one-liners.", "action": "Replace 'Clay' with {user_name} sourced from config.user.yaml (already loaded on activation). Add a one-line config block to each stage file (> Config: Use {communication_language} for all output. Format responses as markdown.). Add a routing clause to Stage 3 for exit code 1: halt and ask the user to specify the coverage tool. Replace the generic Load references/0{n}-*.md catch-all on SKILL.md line 34 with explicit filenames. Add routing hints to each Entry Gate halt message: one line per missing artifact telling the user which skill to run next.", "finding_count": 5, "findings": [{"title": "Hardcoded 'Clay' in Stage 5 terminal instruction", "file": "references/05-merge-close.md", "line": 26, "detail": "The final instruction reads 'Inform Clay that issue {n} is complete.' This hardcodes a specific user name, making the skill non-portable to any other developer or project.", "source": "workflow-integrity-analysis"}, {"title": "No config header in any of the five stage files", "file": "references/01-entry-gate.md", "line": 0, "detail": "Stage files load independently; without a config header anchoring communication language, a long multi-loop run that compacts SKILL.md out of context loses format and language context entirely.", "source": "prompt-craft-analysis"}, {"title": "Coverage script undetected-language path has no routing instruction", "file": "references/03-coverage-gate.md", "line": 0, "detail": "Stage 3 handles exit code 0 (tool found, may need install) but provides no routing for exit code 1 (language undetected). The script returns a structured error with a suggestion field but the stage leaves the executor to improvise.", "source": "skill-cohesion-analysis"}, {"title": "Glob-style {n} stage-loading notation reuses issue number variable with different meaning", "file": "SKILL.md", "line": 34, "detail": "Load references/0{n}-*.md uses {n} as a stage index, but {n} means the GitHub issue number everywhere else in the skill. Context makes the distinction clear on careful reading but is a potential confusion point.", "source": "skill-cohesion-analysis"}, {"title": "Entry Gate halt messages provide no routing hint on what to run next", "file": "references/01-entry-gate.md", "line": 0, "detail": "When the Entry Gate halts for missing design doc or test plan, the user receives an accurate error but zero guidance on which skill to run to produce the missing artifact. First-timers reach a dead end.", "source": "enhancement-opportunities-analysis"}]}], "strengths": [{"title": "Invariant-first design", "detail": "The loop invariant (>=70% coverage + no Medium+ Gauntlet findings before merge) is stated at the top of SKILL.md and faithfully enforced by stage structure. The constraint is visible and testable, not buried in routing prose."}, {"title": "Clean progressive disclosure — SKILL.md is 35 lines / ~445 tokens", "detail": "Zero waste patterns, zero back-references. All stage detail is deferred to reference files loaded lazily one at a time. The executing agent never carries the full stage set in context simultaneously."}, {"title": "Outcome-first stage files with precise agent briefs", "detail": "Every stage file opens with a 'What Success Looks Like' block before procedural steps. Every external agent invocation carries exactly the inputs that agent needs. Agent aliases (Forge, Sentinel, Gauntlet) are introduced once and used consistently."}, {"title": "Coverage detection delegated to a well-tested script", "detail": "check-coverage.py handles Python, Node/TypeScript, Java/Kotlin, Go, and Ruby with a companion test suite. Deterministic language detection belongs in a script, not a prompt — this is correct intelligence placement."}, {"title": "Fail-fast entry gate with specific, per-artifact error messages", "detail": "Stage 1 validates all prerequisites before any expensive work begins and produces targeted error messages per missing artifact. Correct stage ordering: cheap validation before costly implementation."}, {"title": "No parent reads before delegating heavy work", "detail": "The orchestrator never reads the design document, test plan, or issue body itself — it passes paths and lets subagents do the reading. This is the most important efficiency pattern in agent orchestration and is executed correctly throughout."}, {"title": "Loop-back semantics fully specified with carry-forward context", "detail": "Stages 3 and 4 define exactly what context (re-entry reason, updated test plan path, PR number) must accompany a loop restart. The re-entry brief explicitly distinguishes a fresh start from a loop iteration and tells Forge which mode to use."}], "detailed_analysis": {"structure": {"assessment": "The skill is structurally sound with a correctly formed SKILL.md, five consistently named stage files with explicit progression conditions, and no circular dependencies. The single structural issue is that stage files live in references/ rather than the skill root — a convention deviation that causes automated tooling to misidentify the skill as broken. The workflow-integrity pre-pass reported a false-positive critical 'missing stage' error as a direct consequence of this placement.", "findings": [{"title": "Pre-pass false positive: critical 'missing stage' error caused by non-standard file location", "file": "SKILL.md", "line": 0, "detail": "The workflow-integrity pre-pass searched for stage files at the skill root and found none. All five stage files exist at references/01-entry-gate.md through references/05-merge-close.md. The root cause is the non-standard location, which is a real actionable finding.", "source": "workflow-integrity-prepass"}]}, "craft": {"assessment": "The skill is well-crafted for its type. SKILL.md's 9-line Overview establishes domain framing, agent aliases, loop invariant, and workflow position in a single read. The Stages table functions as a clean state-machine routing table. Zero waste patterns and zero back-references detected across all scanned files. The primary gap is the absence of config headers in stage files, which creates a resilience risk in long multi-loop runs where SKILL.md may be compacted out of context.", "overview_quality": "appropriate", "progressive_disclosure": "good", "findings": [{"title": "No config headers in stage reference files", "file": "references/01-entry-gate.md", "line": 0, "detail": "All five stage files lack a config block anchoring communication language and output format. In a long multi-loop run (coverage gap -> re-entry -> Gauntlet -> re-entry), SKILL.md may be compacted out of context, leaving stage files without format anchors.", "source": "prompt-craft-analysis"}]}, "cohesion": {"assessment": "shift-left-dev is tightly cohesive. The stage sequence maps perfectly to the natural TDD lifecycle. Purpose alignment is strong — every capability promised in the description has a corresponding stage. The main cohesion risks are the missing loop-termination safeguard and a thin error path for undetected coverage languages.", "dimensions": {"stage_flow": {"score": "strong", "notes": "Gate -> implement -> cover -> review -> merge maps perfectly to TDD lifecycle. Loop-back paths are explicit with carry-forward context. No dead-end stages."}, "purpose_alignment": {"score": "strong", "notes": "Every promised step has a corresponding stage file. Design principle 'contracts first, then tests, then code' is explicitly stated and enforced."}, "complexity_appropriateness": {"score": "strong", "notes": "Five stages for an end-to-end TDD loop with two quality gates is exactly right. Branching logic matches the actual decision space without over-engineering."}, "gap_and_redundancy": {"score": "moderate", "notes": "No overlapping stages. Key gaps: no loop-termination safeguard, undetected-language path unhandled in Stage 3, no PR existence verification before Stage 3."}, "dependency_graph_logic": {"score": "strong", "notes": "No stage uses an artifact a prior stage hasn't produced. Loop-backs carry all required context. No circular dependencies."}, "external_skill_integration": {"score": "strong", "notes": "Forge, Sentinel, and Gauntlet are each invoked at the right point with correct, specific briefs. Sentinel's two invocation modes are distinct and carry different context."}}, "findings": [{"title": "Coverage script undetected-language path (exit code 1) has no routing instruction", "file": "references/03-coverage-gate.md", "line": 0, "detail": "Stage 3 handles exit code 0 but provides no routing for exit code 1 (language undetected). The script outputs a clear error JSON but the stage leaves the executor to improvise.", "source": "skill-cohesion-analysis"}, {"title": "PR existence not verified before Coverage Gate", "file": "references/02-development.md", "line": 0, "detail": "Stage 2 says to load Stage 3 once Forge 'has a PR open' but there is no explicit verification. The executor relies on Forge's implicit signal.", "source": "skill-cohesion-analysis"}]}, "efficiency": {"assessment": "The skill avoids most efficiency traps: no pre-loading of large documents, no subagent-from-subagent patterns, lazy stage loading, correct fail-fast ordering, no circular dependencies. The highest-leverage improvement is defining Gauntlet and Sentinel return contracts to eliminate the parent read-report step and convert prose-confirmation waits into parseable signals. The execution dependency pre-pass returned zero stages because stage ordering is encoded in prose rather than formal frontmatter metadata.", "findings": [{"title": "No machine-readable dependency graph in stage frontmatter", "file": "SKILL.md", "line": 0, "detail": "Stage ordering and dependencies are encoded entirely in narrative prose. The pre-pass found zero stages, zero hard dependencies, zero parallel groups. Medium impact on future maintainability and tooling integration.", "source": "execution-efficiency-analysis"}, {"title": "Entry Gate checks run sequentially — all three are independent and could be parallelized", "file": "references/01-entry-gate.md", "line": 15, "detail": "gh issue view, design file check, and test plan file check are listed sequentially. All three are independent and could be issued in a single parallel message. Minor 1–2 second savings.", "source": "execution-efficiency-analysis"}]}, "experience": {"assessment": "The skill handles expert and repeat users efficiently but leaves first-timers at dead ends when prerequisites are missing. Entry Gate halt messages are accurate but provide no routing hints. The skill is easily adaptable for headless/pipeline use — all interaction points are routing decisions, not conversations. A headless flag, start_stage parameter, and structured completion output would make this invocable from CI with minimal changes.", "journeys": [{"archetype": "first-timer", "summary": "Developer new to BMad activates the skill without design doc or test plan. Entry Gate fires with accurate, per-artifact error messages. But halt messages say what's missing without saying how to produce it.", "friction_points": ["Halt messages are accurate but offer no 'here's what to run next' escape hatch", "No routing suggestion to the Architect skill for the design doc, or Sentinel's create-test-plan for the test plan"], "bright_spots": ["Entry Gate validates all three prerequisites together and gives specific, targeted messages per failure — not a generic error"]}, {"archetype": "expert", "summary": "Experienced developer with design and test plan ready invokes the skill with the issue number up-front. Happy path is efficient. If returning to a known-state loop iteration, no way to fast-forward.", "friction_points": ["No fast-forward mechanism for a known state — cannot skip Entry Gate re-validation when re-entering at a known stage", "No way to inject 'I'm at Stage 3 with 58% coverage, proceed accordingly'"], "bright_spots": ["Re-entry brief is thoughtfully designed — explicitly tells Forge to use resume-from-update rather than starting fresh", "Issue number can be supplied up-front for immediate processing"]}, {"archetype": "confused", "summary": "Developer who ran the skill prematurely (no design doc yet) gets an accurate error. No routing suggestion on what to do first.", "friction_points": ["No routing suggestions when user is in the right area but wrong skill state", "Without a 'here's what to run first' message, user may cycle through the same error repeatedly"], "bright_spots": ["Skill description triggers are specific enough to filter most genuine misfires before the skill starts"]}, {"archetype": "edge-case", "summary": "Developer implementing two related issues where issue 43 references contracts created during issue 42's PR (still in review). Cross-issue dependency is invisible to the loop.", "friction_points": ["Cross-issue dependency invisible: skill validates artifact existence but not whether referenced contracts exist in the base branch", "Issue number input normalization not addressed (GH-42, #42, full URL vs bare 42)"], "bright_spots": ["Loop invariant (>=70% coverage, no Medium+ findings) provides a hard quality floor regardless of what Forge produces"]}, {"archetype": "hostile-environment", "summary": "Monorepo project with multiple language subdirectories. Coverage script matches first indicator file at project root, which may be wrong. Subagent failure stalls the loop with no recovery path.", "friction_points": ["Monorepo ambiguity: coverage script matches first indicator file found at project root, which may not be the relevant service directory", "No fallback when Gauntlet or Sentinel is unavailable, crashes, or returns garbled output — loop stalls silently"], "bright_spots": ["Coverage script returns structured JSON with actionable install hints for most languages", "Language detection covers five language families including the failure case"]}, {"archetype": "automator", "summary": "CI pipeline wants to invoke headlessly with issue number and expect a merged PR URL back. The skill cannot do this today — every stage requires the orchestrator to read a new reference file, invoke a subagent, and parse output before routing.", "friction_points": ["No self-executing path: requires active orchestrator participation at every stage transition", "No structured output contract at Stage 5 completion for downstream consumption", "Hardcoded 'Clay' reference in Stage 5 breaks headless/multi-user scenarios"], "bright_spots": ["Stage structure and clear entry/exit conditions make headless adaptation straightforward to design", "All interaction points are routing decisions, not conversations — easily adaptable"]}], "autonomous": {"potential": "easily-adaptable", "notes": "All five stages are fully auto-resolvable: Stage 1 is pure binary validation, Stages 2–4 are subagent invocations with deterministic routing, Stage 5 is three deterministic commands. Adding a headless flag, start_stage parameter, and structured output contract at Stage 5 would make this CI-invocable with minimal changes."}, "findings": []}, "scripts": {"assessment": "One script exists (check-coverage.py) and is well-implemented with polyglot language detection and a companion test suite. The scripts scanner flagged a lint environment issue (uv/ruff not on PATH) — this is a CI/environment setup gap, not a script quality issue; the script itself has zero lint findings. Two high-value scripts are missing: check-prerequisites.py for Entry Gate validation and parse-coverage-report.py as a coverage output parser. Together they would eliminate 480–870 tokens of deterministic LLM work per loop.", "token_savings": "480–870 tokens per full loop iteration; ~1,000–1,700 for a typical two-loop run", "findings": [{"title": "uv not found on PATH — linting environment not configured", "file": "scripts/check-coverage.py", "line": 0, "detail": "The scripts scanner could not run ruff for Python linting because uv is not on PATH. This is a CI/environment setup gap, not a script defect — the script itself has zero lint issues. Install uv to enable linting: https://docs.astral.sh/uv/getting-started/installation/", "source": "scripts-temp"}]}}, "recommendations": [{"rank": 1, "action": "Add compact JSON return contracts for Gauntlet (verdict + medium_plus_count + report_path) and Sentinel (status + test_plan_path + cases_added/pr_comment_posted) invocations, and add a failure clause to each subagent call with manual recovery guidance.", "resolves": 7, "effort": "medium"}, {"rank": 2, "action": "Add a loop iteration counter to re-entry carry-forward context. After 3 non-convergent iterations, halt with a diagnostic message. Add a [Shift-Left | Stage N/5 | Loop N] prefix to each stage's opening line.", "resolves": 4, "effort": "low"}, {"rank": 3, "action": "Move stage files (01-entry-gate.md through 05-merge-close.md) from references/ to the skill root and update SKILL.md routing references to remove the references/ prefix.", "resolves": 2, "effort": "low"}, {"rank": 4, "action": "Add check-prerequisites.py script for Entry Gate validation and parse-coverage-report.py for coverage output parsing — both returning compact JSON to the parent.", "resolves": 3, "effort": "medium"}, {"rank": 5, "action": "Add one-line routing hints to each Entry Gate halt message: 'Run the Architect skill to produce the design document' and 'Run Sentinel's create-test-plan capability to produce the test plan.'", "resolves": 1, "effort": "low"}, {"rank": 6, "action": "Replace hardcoded 'Clay' in references/05-merge-close.md line 26 with {user_name} sourced from config.user.yaml (already loaded on activation).", "resolves": 3, "effort": "low"}, {"rank": 7, "action": "Add a one-line config block to each of the five stage files: '> Config: Use {communication_language} for all output. Format responses as markdown.'", "resolves": 1, "effort": "low"}]}</script>
+<script>
+const RAW = JSON.parse(document.getElementById('report-data').textContent);
+const DATA = normalize(RAW);
+
+function normalize(d) {
+  // Fix meta field variants
+  if (d.meta) {
+    d.meta.skill_name = d.meta.skill_name || d.meta.skill || d.meta.name || 'Unknown';
+    d.meta.scanner_count = typeof d.meta.scanner_count === 'number' ? d.meta.scanner_count
+      : Array.isArray(d.meta.scanners_run) ? d.meta.scanners_run.length
+      : d.meta.scanner_count || 0;
+  }
+  // Fix strengths: plain strings → objects
+  d.strengths = (d.strengths || []).map(s =>
+    typeof s === 'string' ? { title: s, detail: '' } : { title: s.title || '', detail: s.detail || '' }
+  );
+  // Fix opportunities: title→name, findings_resolved→findings
+  (d.opportunities || []).forEach(o => {
+    o.name = o.name || o.title || '';
+    o.finding_count = o.finding_count || (o.findings || o.findings_resolved || []).length;
+    if (!o.findings && o.findings_resolved) o.findings = [];
+    o.action = o.action || o.fix || '';
+  });
+  // Fix broken: description→detail, fix→action
+  (d.broken || []).forEach(b => {
+    b.detail = b.detail || b.description || '';
+    b.action = b.action || b.fix || '';
+  });
+  // Fix recommendations: description→action
+  (d.recommendations || []).forEach((r, i) => {
+    r.action = r.action || r.description || '';
+    r.rank = r.rank || i + 1;
+  });
+  // Fix journeys: persona→archetype, friction→friction_points
+  if (d.detailed_analysis && d.detailed_analysis.experience) {
+    d.detailed_analysis.experience.journeys = (d.detailed_analysis.experience.journeys || []).map(j => ({
+      archetype: j.archetype || j.persona || j.name || 'Unknown',
+      summary: j.summary || j.journey_summary || j.description || j.friction || '',
+      friction_points: j.friction_points || (j.friction ? [j.friction] : []),
+      bright_spots: j.bright_spots || (j.bright ? [j.bright] : [])
+    }));
+  }
+  return d;
+}
+
+function esc(s) {
+  if (!s) return '';
+  const d = document.createElement('div');
+  d.textContent = String(s);
+  return d.innerHTML;
+}
+
+function init() {
+  const m = DATA.meta;
+  document.getElementById('skill-name').textContent = m.skill_name;
+  document.getElementById('subtitle').innerHTML =
+    `${esc(m.skill_path)} &bull; ${m.timestamp ? m.timestamp.split('T')[0] : ''} &bull; ${m.scanner_count || 0} scanners &bull; <a href="quality-report.md">Full Report &nearr;</a>`;
+
+  document.getElementById('grade-area').innerHTML =
+    `<div class="grade grade-${DATA.grade}">${esc(DATA.grade)}</div>`;
+  document.getElementById('narrative').textContent = DATA.narrative || '';
+
+  renderBroken();
+  renderOpportunities();
+  renderStrengths();
+  renderRecommendations();
+  renderDetailed();
+}
+
+function renderBroken() {
+  const items = DATA.broken || [];
+  if (!items.length) return;
+  let html = `<div class="section"><div class="section-header open" onclick="toggleSection(this)">`;
+  html += `<span class="arrow">&#9654;</span><span class="label">Broken / Critical (${items.length})</span>`;
+  html += `<div class="actions"><button class="btn btn-primary" onclick="event.stopPropagation();showBrokenPrompt()">Fix These</button></div>`;
+  html += `</div><div class="section-body open">`;
+  items.forEach(item => {
+    const loc = item.file ? `${item.file}${item.line ? ':'+item.line : ''}` : '';
+    html += `<div class="item">`;
+    html += `<span class="badge badge-${item.severity || 'high'}">${esc(item.severity || 'high')}</span> `;
+    if (loc) html += `<span class="item-file">${esc(loc)}</span>`;
+    html += `<div class="item-title">${esc(item.title)}</div>`;
+    if (item.detail) html += `<div class="item-desc">${esc(item.detail)}</div>`;
+    if (item.action) html += `<div class="item-action"><strong>Fix:</strong> ${esc(item.action)}</div>`;
+    html += `</div>`;
+  });
+  html += `</div></div>`;
+  document.getElementById('broken-section').innerHTML = html;
+}
+
+function renderOpportunities() {
+  const opps = DATA.opportunities || [];
+  if (!opps.length) return;
+  let html = `<div class="section"><div class="section-header open" onclick="toggleSection(this)">`;
+  html += `<span class="arrow">&#9654;</span><span class="label">Opportunities (${opps.length})</span>`;
+  html += `</div><div class="section-body open">`;
+  opps.forEach((opp, idx) => {
+    html += `<div class="opp">`;
+    html += `<div class="opp-header">`;
+    html += `<span class="badge badge-${opp.severity || 'medium'}">${esc(opp.severity || 'medium')}</span>`;
+    html += `<span class="opp-name">${idx+1}. ${esc(opp.name)}</span>`;
+    html += `<span class="opp-count">${opp.finding_count || (opp.findings||[]).length} observations</span>`;
+    html += `<button class="btn" onclick="toggleFindings(${idx})">Details</button>`;
+    html += `<button class="btn btn-primary" onclick="showThemePrompt(${idx})">Fix This</button>`;
+    html += `</div>`;
+    html += `<div class="opp-desc">${esc(opp.description)}</div>`;
+    if (opp.impact) html += `<div class="opp-impact">Impact: ${esc(opp.impact)}</div>`;
+    html += `<div class="opp-findings" id="findings-${idx}">`;
+    (opp.findings || []).forEach(f => {
+      const loc = f.file ? `${f.file}${f.line ? ':'+f.line : ''}` : '';
+      html += `<div class="opp-finding">`;
+      html += `<strong>${esc(f.title)}</strong>`;
+      if (loc) html += ` <span class="item-file">${esc(loc)}</span>`;
+      if (f.source) html += ` <span class="source">[${esc(f.source)}]</span>`;
+      if (f.detail) html += `<br>${esc(f.detail)}`;
+      html += `</div>`;
+    });
+    html += `</div></div>`;
+  });
+  html += `</div></div>`;
+  document.getElementById('opportunities-section').innerHTML = html;
+}
+
+function renderStrengths() {
+  const items = DATA.strengths || [];
+  if (!items.length) return;
+  let html = `<div class="section"><div class="section-header" onclick="toggleSection(this)">`;
+  html += `<span class="arrow">&#9654;</span><span class="label">Strengths (${items.length})</span>`;
+  html += `</div><div class="section-body">`;
+  items.forEach(s => {
+    html += `<div class="strength-item"><div class="title">${esc(s.title)}</div>`;
+    if (s.detail) html += `<div class="detail">${esc(s.detail)}</div>`;
+    html += `</div>`;
+  });
+  html += `</div></div>`;
+  document.getElementById('strengths-section').innerHTML = html;
+}
+
+function renderRecommendations() {
+  const recs = DATA.recommendations || [];
+  if (!recs.length) return;
+  let html = `<div class="section"><div class="section-header open" onclick="toggleSection(this)">`;
+  html += `<span class="arrow">&#9654;</span><span class="label">Recommendations</span>`;
+  html += `</div><div class="section-body open"><div class="recs">`;
+  recs.forEach(r => {
+    html += `<div class="rec">`;
+    html += `<span class="rec-rank">#${r.rank}</span>`;
+    html += `${esc(r.action)}`;
+    if (r.resolves) html += ` <span class="rec-resolves">(resolves ${r.resolves} observations)</span>`;
+    html += `</div>`;
+  });
+  html += `</div></div></div>`;
+  document.getElementById('recommendations-section').innerHTML = html;
+}
+
+function renderDetailed() {
+  const da = DATA.detailed_analysis;
+  if (!da) return;
+  const dims = [
+    ['structure', 'Structure & Integrity'],
+    ['craft', 'Craft & Writing Quality'],
+    ['cohesion', 'Cohesion & Design'],
+    ['efficiency', 'Execution Efficiency'],
+    ['experience', 'User Experience'],
+    ['scripts', 'Script Opportunities']
+  ];
+  let html = `<div class="section"><div class="section-header" onclick="toggleSection(this)">`;
+  html += `<span class="arrow">&#9654;</span><span class="label">Detailed Analysis</span>`;
+  html += `</div><div class="section-body">`;
+  dims.forEach(([key, label]) => {
+    const dim = da[key];
+    if (!dim) return;
+    html += `<div class="analysis-section"><h4>${label}</h4>`;
+    if (dim.assessment) html += `<p>${esc(dim.assessment)}</p>`;
+    if (dim.dimensions) {
+      html += `<table style="width:100%;font-size:0.85rem;margin:0.5rem 0;border-collapse:collapse;">`;
+      html += `<tr><th style="text-align:left;padding:0.3rem;border-bottom:1px solid var(--border)">Dimension</th><th style="text-align:left;padding:0.3rem;border-bottom:1px solid var(--border)">Score</th><th style="text-align:left;padding:0.3rem;border-bottom:1px solid var(--border)">Notes</th></tr>`;
+      Object.entries(dim.dimensions).forEach(([d, v]) => {
+        if (v && typeof v === 'object') {
+          html += `<tr><td style="padding:0.3rem;border-bottom:1px solid var(--border)">${esc(d.replace(/_/g,' '))}</td><td style="padding:0.3rem;border-bottom:1px solid var(--border)">${esc(v.score||'')}</td><td style="padding:0.3rem;border-bottom:1px solid var(--border)">${esc(v.notes||'')}</td></tr>`;
+        }
+      });
+      html += `</table>`;
+    }
+    if (dim.journeys && dim.journeys.length) {
+      dim.journeys.forEach(j => {
+        html += `<div style="margin:0.5rem 0"><strong>${esc(j.archetype)}</strong>: ${esc(j.summary || j.journey_summary || '')}`;
+        if (j.friction_points && j.friction_points.length) {
+          html += `<ul style="color:var(--high);font-size:0.85rem;padding-left:1.25rem">`;
+          j.friction_points.forEach(fp => { html += `<li>${esc(fp)}</li>`; });
+          html += `</ul>`;
+        }
+        html += `</div>`;
+      });
+    }
+    if (dim.autonomous) {
+      const a = dim.autonomous;
+      html += `<p><strong>Headless Potential:</strong> ${esc(a.potential||'')}`;
+      if (a.notes) html += ` — ${esc(a.notes)}`;
+      html += `</p>`;
+    }
+    (dim.findings || []).forEach(f => {
+      const loc = f.file ? `${f.file}${f.line ? ':'+f.line : ''}` : '';
+      html += `<div class="analysis-finding">`;
+      if (f.severity) html += `<span class="badge badge-${f.severity}">${esc(f.severity)}</span> `;
+      html += `${esc(f.title)}`;
+      if (loc) html += ` <span class="item-file">${esc(loc)}</span>`;
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+  html += `</div></div>`;
+  document.getElementById('detailed-section').innerHTML = html;
+}
+
+// --- Interactions ---
+function toggleSection(el) {
+  el.classList.toggle('open');
+  el.nextElementSibling.classList.toggle('open');
+}
+
+function toggleFindings(idx) {
+  document.getElementById('findings-'+idx).classList.toggle('open');
+}
+
+// --- Prompt Generation ---
+function showThemePrompt(idx) {
+  const opp = DATA.opportunities[idx];
+  if (!opp) return;
+  let prompt = `## Task: ${opp.name}\nSkill path: ${DATA.meta.skill_path}\n\n`;
+  prompt += `### Problem\n${opp.description}\n\n`;
+  prompt += `### Fix\n${opp.action}\n\n`;
+  if (opp.findings && opp.findings.length) {
+    prompt += `### Specific observations to address:\n\n`;
+    opp.findings.forEach((f, i) => {
+      const loc = f.file ? (f.line ? `${f.file}:${f.line}` : f.file) : '';
+      prompt += `${i+1}. **${f.title}**`;
+      if (loc) prompt += ` (${loc})`;
+      if (f.detail) prompt += `\n   ${f.detail}`;
+      prompt += `\n`;
+    });
+  }
+  document.getElementById('modal-title').textContent = `Fix: ${opp.name}`;
+  document.getElementById('modal-content').textContent = prompt.trim();
+  document.getElementById('modal').classList.add('visible');
+}
+
+function showBrokenPrompt() {
+  const items = DATA.broken || [];
+  let prompt = `## Task: Fix Critical Issues\nSkill path: ${DATA.meta.skill_path}\n\n`;
+  items.forEach((item, i) => {
+    const loc = item.file ? (item.line ? `${item.file}:${item.line}` : item.file) : '';
+    prompt += `${i+1}. **[${(item.severity||'high').toUpperCase()}] ${item.title}**\n`;
+    if (loc) prompt += `   File: ${loc}\n`;
+    if (item.detail) prompt += `   Context: ${item.detail}\n`;
+    if (item.action) prompt += `   Fix: ${item.action}\n`;
+    prompt += `\n`;
+  });
+  document.getElementById('modal-title').textContent = 'Fix Critical Issues';
+  document.getElementById('modal-content').textContent = prompt.trim();
+  document.getElementById('modal').classList.add('visible');
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('visible'); }
+
+function copyModal() {
+  const text = document.getElementById('modal-content').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.modal .btn-primary');
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy to Clipboard'; }, 1500);
+  });
+}
+
+init();
+</script>
+</body>
+</html>

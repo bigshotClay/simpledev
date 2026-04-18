@@ -1,0 +1,144 @@
+{
+  "scanner": "scripts",
+  "script": "scan-scripts.py",
+  "version": "2.0.0",
+  "skill_path": "skills/shift-left-dev",
+  "timestamp": "2026-04-18T15:11:37.275837+00:00",
+  "status": "warning",
+  "findings": [
+    {
+      "file": "scripts/diff-cover-check.py",
+      "line": 1,
+      "severity": "high",
+      "category": "dependencies",
+      "title": "References requirements.txt or pip install \u2014 use PEP 723 inline deps",
+      "detail": "",
+      "action": "Replace with PEP 723 inline dependency block"
+    },
+    {
+      "file": "scripts/check-coverage.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "scripts/check-issue-closed.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "scripts/check-prerequisites.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "scripts/diff-cover-check.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "scripts/gauntlet-verify.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "scripts/parse-coverage-report.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "scripts/pr-merge-verify.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "scripts/stage2-pre-check.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    },
+    {
+      "file": "scripts/state.py",
+      "line": 0,
+      "severity": "medium",
+      "category": "lint-setup",
+      "title": "uv not found on PATH \u2014 cannot run ruff for Python linting",
+      "detail": "",
+      "action": "Install uv: https://docs.astral.sh/uv/getting-started/installation/"
+    }
+  ],
+  "assessments": {
+    "lint_summary": {
+      "tools_used": [],
+      "files_linted": 9,
+      "lint_issues": 0
+    },
+    "script_summary": {
+      "total_scripts": 9,
+      "by_type": {
+        "python": 9,
+        "shell": 0,
+        "node": 0,
+        "other": 0
+      },
+      "scripts": {
+        "python": [
+          "check-coverage.py",
+          "check-issue-closed.py",
+          "check-prerequisites.py",
+          "diff-cover-check.py",
+          "gauntlet-verify.py",
+          "parse-coverage-report.py",
+          "pr-merge-verify.py",
+          "stage2-pre-check.py",
+          "state.py"
+        ]
+      },
+      "missing_tests": []
+    }
+  },
+  "summary": {
+    "total_findings": 10,
+    "by_severity": {
+      "critical": 0,
+      "high": 1,
+      "medium": 9,
+      "low": 0
+    },
+    "by_category": {
+      "dependencies": 1,
+      "lint-setup": 9
+    },
+    "assessment": ""
+  }
+}

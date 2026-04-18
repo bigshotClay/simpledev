@@ -1,0 +1,324 @@
+{
+  "scanner": "prompt-craft-prepass",
+  "script": "prepass-prompt-metrics.py",
+  "version": "1.0.0",
+  "skill_path": "/Users/clay/Development/simpledev/skills/shift-left-dev",
+  "timestamp": "2026-04-18T13:58:47.821144+00:00",
+  "status": "info",
+  "is_memory_agent": false,
+  "skill_md_summary": {
+    "line_count": 127,
+    "token_estimate": 2423,
+    "overview_lines": 9,
+    "table_count": 1,
+    "table_lines": 7,
+    "fenced_block_count": 6,
+    "fenced_block_lines": 13,
+    "section_count": 8
+  },
+  "prompt_health": {
+    "total_prompts": 5,
+    "prompts_with_config_header": 5,
+    "prompts_with_progression": 2
+  },
+  "aggregate": {
+    "total_files_scanned": 6,
+    "total_token_estimate": 6334,
+    "total_waste_patterns": 0,
+    "total_back_references": 0,
+    "total_suggestive_loading": 0,
+    "total_wall_of_text": 0
+  },
+  "resource_sizes": {},
+  "files": [
+    {
+      "file": "SKILL.md",
+      "line_count": 127,
+      "token_estimate": 2423,
+      "sections": [
+        {
+          "level": 2,
+          "title": "Overview",
+          "line": 8
+        },
+        {
+          "level": 2,
+          "title": "On Activation",
+          "line": 18
+        },
+        {
+          "level": 3,
+          "title": "Config & Project Root",
+          "line": 20
+        },
+        {
+          "level": 3,
+          "title": "Arguments",
+          "line": 32
+        },
+        {
+          "level": 3,
+          "title": "State & Resume",
+          "line": 53
+        },
+        {
+          "level": 2,
+          "title": "Stages",
+          "line": 84
+        },
+        {
+          "level": 2,
+          "title": "Headless Output Contract",
+          "line": 102
+        },
+        {
+          "level": 2,
+          "title": "Subagent Failure Handling",
+          "line": 117
+        }
+      ],
+      "table_count": 1,
+      "table_lines": 7,
+      "fenced_block_count": 6,
+      "fenced_block_lines": 13,
+      "waste_patterns": [],
+      "back_references": [],
+      "suggestive_loading": [],
+      "has_config_header": false,
+      "has_progression": true,
+      "wall_of_text": [],
+      "overview_lines": 9,
+      "is_skill_md": true
+    },
+    {
+      "file": "references/01-entry-gate.md",
+      "line_count": 37,
+      "token_estimate": 454,
+      "sections": [
+        {
+          "level": 2,
+          "title": "What Success Looks Like",
+          "line": 10
+        },
+        {
+          "level": 2,
+          "title": "Validation",
+          "line": 14
+        },
+        {
+          "level": 2,
+          "title": "Stage Complete When",
+          "line": 31
+        }
+      ],
+      "table_count": 0,
+      "table_lines": 0,
+      "fenced_block_count": 1,
+      "fenced_block_lines": 1,
+      "waste_patterns": [],
+      "back_references": [],
+      "suggestive_loading": [],
+      "has_config_header": true,
+      "has_progression": false,
+      "wall_of_text": [],
+      "is_skill_md": false,
+      "prompt_frontmatter": {
+        "has_frontmatter": true,
+        "fields": {
+          "name": "entry-gate",
+          "description": "Validates all prerequisites are in place before development begins"
+        },
+        "missing_fields": [
+          "menu-code"
+        ]
+      }
+    },
+    {
+      "file": "references/02-development.md",
+      "line_count": 50,
+      "token_estimate": 670,
+      "sections": [
+        {
+          "level": 2,
+          "title": "What Success Looks Like",
+          "line": 10
+        },
+        {
+          "level": 2,
+          "title": "Handoff to Forge",
+          "line": 14
+        },
+        {
+          "level": 2,
+          "title": "Stage Complete When",
+          "line": 43
+        }
+      ],
+      "table_count": 0,
+      "table_lines": 0,
+      "fenced_block_count": 1,
+      "fenced_block_lines": 1,
+      "waste_patterns": [],
+      "back_references": [],
+      "suggestive_loading": [],
+      "has_config_header": true,
+      "has_progression": false,
+      "wall_of_text": [],
+      "is_skill_md": false,
+      "prompt_frontmatter": {
+        "has_frontmatter": true,
+        "fields": {
+          "name": "development",
+          "description": "Briefs Forge (agent-dev) for contract\u2192test\u2192code implementation"
+        },
+        "missing_fields": [
+          "menu-code"
+        ]
+      }
+    },
+    {
+      "file": "references/03-coverage-gate.md",
+      "line_count": 69,
+      "token_estimate": 1104,
+      "sections": [
+        {
+          "level": 2,
+          "title": "What Success Looks Like",
+          "line": 10
+        },
+        {
+          "level": 2,
+          "title": "Detect Language and Tool",
+          "line": 14
+        },
+        {
+          "level": 2,
+          "title": "Run Coverage",
+          "line": 31
+        },
+        {
+          "level": 2,
+          "title": "Stage Complete When",
+          "line": 64
+        }
+      ],
+      "table_count": 0,
+      "table_lines": 0,
+      "fenced_block_count": 3,
+      "fenced_block_lines": 3,
+      "waste_patterns": [],
+      "back_references": [],
+      "suggestive_loading": [],
+      "has_config_header": true,
+      "has_progression": true,
+      "wall_of_text": [],
+      "is_skill_md": false,
+      "prompt_frontmatter": {
+        "has_frontmatter": true,
+        "fields": {
+          "name": "coverage-gate",
+          "description": "Runs test coverage tooling and gates on the 70% threshold before review"
+        },
+        "missing_fields": [
+          "menu-code"
+        ]
+      }
+    },
+    {
+      "file": "references/04-review.md",
+      "line_count": 56,
+      "token_estimate": 756,
+      "sections": [
+        {
+          "level": 2,
+          "title": "What Success Looks Like",
+          "line": 10
+        },
+        {
+          "level": 2,
+          "title": "Invoke the Gauntlet",
+          "line": 14
+        },
+        {
+          "level": 2,
+          "title": "Route the Verdict",
+          "line": 24
+        },
+        {
+          "level": 2,
+          "title": "Stage Complete When",
+          "line": 51
+        }
+      ],
+      "table_count": 0,
+      "table_lines": 0,
+      "fenced_block_count": 2,
+      "fenced_block_lines": 2,
+      "waste_patterns": [],
+      "back_references": [],
+      "suggestive_loading": [],
+      "has_config_header": true,
+      "has_progression": false,
+      "wall_of_text": [],
+      "is_skill_md": false,
+      "prompt_frontmatter": {
+        "has_frontmatter": true,
+        "fields": {
+          "name": "review",
+          "description": "Invokes the Gauntlet adversarial review and routes the verdict"
+        },
+        "missing_fields": [
+          "menu-code"
+        ]
+      }
+    },
+    {
+      "file": "references/05-merge-close.md",
+      "line_count": 82,
+      "token_estimate": 927,
+      "sections": [
+        {
+          "level": 2,
+          "title": "What Success Looks Like",
+          "line": 10
+        },
+        {
+          "level": 2,
+          "title": "Context Guard",
+          "line": 14
+        },
+        {
+          "level": 2,
+          "title": "Execution",
+          "line": 22
+        },
+        {
+          "level": 2,
+          "title": "Stage Complete When",
+          "line": 73
+        }
+      ],
+      "table_count": 0,
+      "table_lines": 0,
+      "fenced_block_count": 6,
+      "fenced_block_lines": 15,
+      "waste_patterns": [],
+      "back_references": [],
+      "suggestive_loading": [],
+      "has_config_header": true,
+      "has_progression": true,
+      "wall_of_text": [],
+      "is_skill_md": false,
+      "prompt_frontmatter": {
+        "has_frontmatter": true,
+        "fields": {
+          "name": "merge-close",
+          "description": "Merges the approved PR, closes the issue, and updates project documentation"
+        },
+        "missing_fields": [
+          "menu-code"
+        ]
+      }
+    }
+  ]
+}

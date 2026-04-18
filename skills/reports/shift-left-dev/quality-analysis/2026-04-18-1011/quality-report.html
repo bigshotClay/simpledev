@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BMad Method · Quality Analysis: shift-left-dev</title>
+<style>
+:root {
+  --bg: #0d1117; --surface: #161b22; --surface2: #21262d; --border: #30363d;
+  --text: #e6edf3; --text-muted: #8b949e; --text-dim: #6e7681;
+  --critical: #f85149; --high: #f0883e; --medium: #d29922; --low: #58a6ff;
+  --strength: #3fb950; --suggestion: #a371f7;
+  --accent: #58a6ff; --accent-hover: #79c0ff;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #ffffff; --surface: #f6f8fa; --surface2: #eaeef2; --border: #d0d7de;
+    --text: #1f2328; --text-muted: #656d76; --text-dim: #8c959f;
+    --critical: #cf222e; --high: #bc4c00; --medium: #9a6700; --low: #0969da;
+    --strength: #1a7f37; --suggestion: #8250df;
+    --accent: #0969da; --accent-hover: #0550ae;
+  }
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); line-height: 1.5; padding: 2rem; max-width: 900px; margin: 0 auto; }
+h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+.subtitle { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.5rem; }
+.subtitle a { color: var(--accent); text-decoration: none; }
+.subtitle a:hover { text-decoration: underline; }
+.grade { font-size: 2.5rem; font-weight: 700; margin: 0.5rem 0; }
+.grade-Excellent { color: var(--strength); }
+.grade-Good { color: var(--low); }
+.grade-Fair { color: var(--medium); }
+.grade-Poor { color: var(--critical); }
+.narrative { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 1.5rem; line-height: 1.6; }
+.badge { display: inline-flex; align-items: center; padding: 0.15rem 0.5rem; border-radius: 2rem; font-size: 0.75rem; font-weight: 600; }
+.badge-critical { background: color-mix(in srgb, var(--critical) 20%, transparent); color: var(--critical); }
+.badge-high { background: color-mix(in srgb, var(--high) 20%, transparent); color: var(--high); }
+.badge-medium { background: color-mix(in srgb, var(--medium) 20%, transparent); color: var(--medium); }
+.badge-low { background: color-mix(in srgb, var(--low) 20%, transparent); color: var(--low); }
+.badge-strength { background: color-mix(in srgb, var(--strength) 20%, transparent); color: var(--strength); }
+.section { border: 1px solid var(--border); border-radius: 0.5rem; margin: 0.75rem 0; overflow: hidden; }
+.section-header { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; background: var(--surface); cursor: pointer; user-select: none; }
+.section-header:hover { background: var(--surface2); }
+.section-header .arrow { font-size: 0.7rem; transition: transform 0.15s; color: var(--text-muted); width: 1rem; }
+.section-header.open .arrow { transform: rotate(90deg); }
+.section-header .label { font-weight: 600; flex: 1; }
+.section-header .count { font-size: 0.8rem; color: var(--text-muted); }
+.section-header .actions { display: flex; gap: 0.5rem; }
+.section-body { display: none; }
+.section-body.open { display: block; }
+.item { padding: 0.75rem 1rem; border-top: 1px solid var(--border); }
+.item:hover { background: var(--surface); }
+.item-title { font-weight: 600; font-size: 0.9rem; }
+.item-file { font-family: var(--mono); font-size: 0.75rem; color: var(--text-muted); }
+.item-desc { font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem; }
+.item-action { font-size: 0.85rem; margin-top: 0.25rem; }
+.item-action strong { color: var(--strength); }
+.opp { padding: 1rem; border-top: 1px solid var(--border); }
+.opp-header { display: flex; align-items: center; gap: 0.75rem; }
+.opp-name { font-weight: 600; font-size: 1rem; flex: 1; }
+.opp-count { font-size: 0.8rem; color: var(--text-muted); }
+.opp-desc { font-size: 0.9rem; color: var(--text-muted); margin: 0.5rem 0; }
+.opp-impact { font-size: 0.85rem; color: var(--text-dim); font-style: italic; }
+.opp-findings { margin-top: 0.75rem; padding-left: 1rem; border-left: 2px solid var(--border); display: none; }
+.opp-findings.open { display: block; }
+.opp-finding { font-size: 0.85rem; padding: 0.25rem 0; color: var(--text-muted); }
+.opp-finding .source { font-size: 0.75rem; color: var(--text-dim); }
+.btn { background: none; border: 1px solid var(--border); border-radius: 0.25rem; padding: 0.3rem 0.7rem; cursor: pointer; color: var(--text-muted); font-size: 0.8rem; transition: all 0.15s; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn.copied { border-color: var(--strength); color: var(--strength); }
+.strength-item { padding: 0.5rem 1rem; border-top: 1px solid var(--border); }
+.strength-item .title { font-weight: 600; font-size: 0.9rem; color: var(--strength); }
+.strength-item .detail { font-size: 0.85rem; color: var(--text-muted); }
+.analysis-section { padding: 0.75rem 1rem; border-top: 1px solid var(--border); }
+.analysis-section h4 { font-size: 0.9rem; margin-bottom: 0.25rem; }
+.analysis-section p { font-size: 0.85rem; color: var(--text-muted); }
+.analysis-finding { font-size: 0.85rem; padding: 0.25rem 0 0.25rem 1rem; border-left: 2px solid var(--border); margin: 0.25rem 0; color: var(--text-muted); }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: center; justify-content: center; }
+.modal-overlay.visible { display: flex; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: 0.5rem; padding: 1.5rem; width: 90%; max-width: 700px; max-height: 80vh; overflow-y: auto; }
+.modal h3 { margin-bottom: 0.75rem; }
+.modal pre { background: var(--bg); border: 1px solid var(--border); border-radius: 0.375rem; padding: 1rem; font-family: var(--mono); font-size: 0.8rem; white-space: pre-wrap; word-wrap: break-word; max-height: 50vh; overflow-y: auto; }
+.modal-actions { display: flex; gap: 0.75rem; margin-top: 1rem; justify-content: flex-end; }
+.recs { padding: 0.75rem 1rem; border-top: 1px solid var(--border); }
+.rec { padding: 0.3rem 0; font-size: 0.9rem; }
+.rec-rank { font-weight: 700; color: var(--accent); margin-right: 0.5rem; }
+.rec-resolves { font-size: 0.8rem; color: var(--text-dim); }
+</style>
+</head>
+<body>
+
+<div style="color:#a371f7;font-size:0.8rem;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;margin-bottom:0.25rem">BMad Method</div>
+<h1>Quality Analysis: <span id="skill-name"></span></h1>
+<div class="subtitle" id="subtitle"></div>
+
+<div id="grade-area"></div>
+<div class="narrative" id="narrative"></div>
+
+<div id="broken-section"></div>
+<div id="opportunities-section"></div>
+<div id="strengths-section"></div>
+<div id="recommendations-section"></div>
+<div id="detailed-section"></div>
+
+<div class="modal-overlay" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <h3 id="modal-title">Generated Prompt</h3>
+    <pre id="modal-content"></pre>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Close</button>
+      <button class="btn btn-primary" onclick="copyModal()">Copy to Clipboard</button>
+    </div>
+  </div>
+</div>
+
+<script id="report-data" type="application/json">{"meta": {"skill_name": "shift-left-dev", "skill_path": "skills/shift-left-dev", "timestamp": "2026-04-18T15:11:00Z", "scanner_count": 8}, "narrative": "shift-left-dev is a mature, production-ready orchestration skill with exceptional structural integrity: all five stage files are present and matched, failure handling is exhaustive and consistent, and the script library cleanly separates deterministic operations from LLM judgment. The skill's primary opportunities are in reliability hardening at its operational boundaries — Stage 1 lets workflow-ending configuration errors pass as soft warnings, headless mode lacks the exit code and stdout contracts that would make it production-CI-ready, and Stage 5 performs project artifact discovery inline that belongs in a script.", "grade": "Good", "broken": [{"title": "Ghost Agent Soft Warning Proceeds to Guaranteed Failure", "file": "references/01-entry-gate.md", "line": 1, "detail": "Stage 1 checks for required agents (agent-dev, agent-code-review-gauntlet) and emits a soft warning when they are missing, then proceeds into Stage 2 where the workflow immediately fails with a subagent_failure classified as transient. The failure is not transient — it is a configuration error. This creates a two-halt journey for a problem that should be caught at the gate.", "action": "Promote missing required agents to a Stage 1 hard halt with exit_reason: 'entry_gate_failure' and a descriptive missing array. Retain soft warning only for optional agents.", "severity": "high", "source": "enhancement-opportunities-analysis"}], "opportunities": [{"name": "Headless Mode Boundary Fragility", "description": "The headless mode JSON contract is well-designed internally but its interface with the outside world has two critical gaps: no stdout/stderr separation guarantee and no exit code contract. Any stray prose line from a context guard or LLM reasoning artifact corrupts a newline-delimited JSON consumer. A pipeline checking exit codes gets 0 on failure. Together, these mean the skill cannot be dropped into a standard CI pipeline without a fragile wrapper.", "severity": "high", "impact": "Makes the skill production-CI-composable without wrappers; changes are confined to HEADLESS-SPEC.md and stage file instructions.", "action": "In HEADLESS-SPEC.md, add two explicit contracts: (1) all non-JSON output goes to stderr — never stdout — and each stage file must explicitly instruct the LLM of this constraint; (2) define a non-zero exit code protocol: success → 0, halted → 1, failed → 2. Document and reference this in the Arguments section of SKILL.md.", "finding_count": 5, "findings": [{"title": "No hard guarantee prose stays off stdout in headless mode", "file": "references/HEADLESS-SPEC.md", "line": 1, "detail": "HEADLESS-SPEC.md mandates 'Structured JSON exclusively' but this is an instruction to the LLM, not hard enforcement. Any stray prose corrupts a pipeline parsing stdout as newline-delimited JSON.", "source": "enhancement-opportunities-analysis"}, {"title": "No exit code contract — status: failed exits 0", "file": "SKILL.md", "line": 135, "detail": "Headless mode emits JSON but presumably exits 0 in all cases. A non-zero exit code on status: failed would integrate with shell scripts and CI pipelines without requiring JSON parsing.", "source": "enhancement-opportunities-analysis"}, {"title": "Stage 4 has no heartbeat substeps", "file": "references/HEADLESS-SPEC.md", "line": 1, "detail": "HEADLESS-SPEC.md specifies substep heartbeats for Stages 2 and 3 but not Stage 4. The Gauntlet is likely the longest-running subagent call, yet headless callers receive no progress signal between Stage 4 in_progress emission and terminal exit.", "source": "skill-cohesion-analysis"}, {"title": "failure_class: unknown is a catch-all that blocks triage", "file": "references/HEADLESS-SPEC.md", "line": 1, "detail": "The unknown failure class leaves automators unable to distinguish transient from permanent failures in crash scenarios. A more specific exit_code field would help callers triage without reading detail.", "source": "enhancement-opportunities-analysis"}, {"title": "No --dry-run flag for pre-flight prerequisite validation", "file": "SKILL.md", "line": 49, "detail": "Automators cannot validate prerequisites without beginning Stage 2 delegation. A --dry-run flag running Stage 1 and exiting with a structured report would serve CI pre-checks and onboarding.", "source": "enhancement-opportunities-analysis"}]}, {"name": "Stage 5 Intelligence Placement: Script-Offloadable Operations", "description": "Stage 5 performs three deterministic operations inline using LLM reasoning that belong in scripts: discovering which GitHub artifacts exist for the project (~500 tokens of API enumeration), assembling the completion summary JSON via template substitution (~180 tokens), and checking post-merge CI status via gh run list string comparison (~65 tokens). These collectively consume approximately 750 tokens per Stage 5 invocation and are the largest remaining intelligence-placement gaps in an otherwise exemplary script delegation model.", "severity": "high", "impact": "Eliminates ~750 tokens per Stage 5 invocation, ~8,100 tokens over 10 issues. Consistent with the skill's own architecture of script-mediated routing.", "action": "Add three scripts: scripts/detect-project-artifacts.py --issue {n} (returns structured artifact inventory), scripts/write-completion-summary.py (assembles and writes completion JSON from passed parameters), and scripts/check-ci-status.py --branch {base_branch} (returns {\"action\": \"none\"|\"warn\"} for post-merge CI routing).", "finding_count": 4, "findings": [{"title": "Project artifact discovery is fully LLM-side", "file": "references/05-merge-close.md", "line": 51, "detail": "Stage 5 instructs the LLM to discover which GitHub artifacts exist (project board, milestones, wiki, release notes) via open-ended API enumeration. This is deterministic and belongs in a script. Estimated savings: ~500 tokens per Stage 5.", "source": "script-opportunities-analysis"}, {"title": "Completion summary JSON assembled by LLM template fill", "file": "references/05-merge-close.md", "line": 54, "detail": "Stage 5 asks the LLM to assemble the completion summary JSON by substituting known values into a template. This is deterministic given the values and belongs in scripts/write-completion-summary.py. Estimated savings: ~150 tokens per Stage 5.", "source": "script-opportunities-analysis"}, {"title": "Post-merge CI status check is inline string comparison", "file": "references/05-merge-close.md", "line": 42, "detail": "Stage 5 asks the LLM to interpret gh run list output and check two string fields. This is fully deterministic and should follow the existing check-issue-closed.py pattern. Estimated savings: ~65 tokens per Stage 5.", "source": "script-opportunities-analysis"}, {"title": "gh pr view URL fetch could join the existing Stage 5 parallel batch", "file": "references/05-merge-close.md", "line": 54, "detail": "The gh pr view call for the PR URL has no dependency on the CI check or issue-closed check and could be batched into the same parallel message, saving one LLM round-trip at the end of every successful execution.", "source": "execution-efficiency-analysis"}]}, {"name": "Operational Gaps in Loop-Back and Long-Running Scenarios", "description": "Three distinct loop-back and resumption scenarios lack explicit handling: feature branches can accumulate merge conflicts during multi-loop issues (no rebase guard), DRAFT PRs cause an opaque halt instead of a one-step promotion, and the shadow-findings re-entry reason carries less structured data than the coverage-gap path, making post-mortem loop analysis asymmetric. These all share a root cause: the loop-back path was designed for the happy case and not stress-tested against real-world branch and PR lifecycle events.", "severity": "medium", "impact": "Eliminates a class of confusing multi-loop failures; DRAFT PR handling in particular is a guaranteed UX failure for a common developer pattern.", "action": "Add a mergeable check in Stage 2 loop-back path (gh pr view {pr} --json mergeable — halt with rebase instructions if CONFLICTING). Add explicit DRAFT PR handling in stage2-pre-check.py with an offer to promote via gh pr ready. Add shadow_cases_added field to loop history entries for shadow-findings loops.", "finding_count": 6, "findings": [{"title": "No rebase guard on loop-back to Stage 2", "file": "references/02-development.md", "line": 1, "detail": "When a loop-back to Stage 2 occurs, Forge is briefed to resume-from-update but no instruction handles the case where the base branch has advanced. On a multi-loop issue spanning hours, the branch may require a rebase that is silently skipped.", "source": "skill-cohesion-analysis"}, {"title": "DRAFT PR causes opaque halt with no recovery path", "file": "references/02-development.md", "line": 1, "detail": "stage2-pre-check.py returns DRAFT as 'other' state, causing a halt with a message that says 'expected OPEN' — jarring because the user's instinct (PR exists, is in progress) was correct. Explicit DRAFT handling with gh pr ready would turn a confusing halt into a one-step recovery.", "source": "enhancement-opportunities-analysis"}, {"title": "Shadow re-entry reason lacks structured data", "file": "references/04-review.md", "line": 1, "detail": "The coverage-gap re-entry reason includes concrete metrics (coverage %, cases added). The shadow-findings re-entry reason is less structured, with tests_added: null. This makes comparing loop efficiency between the two re-entry types impossible in loop history.", "source": "skill-cohesion-analysis"}, {"title": "Architect refresh output not verified before Stage 2 proceeds", "file": "references/02-development.md", "line": 1, "detail": "When --refresh-design invokes agent-architect, the stage instructions do not verify that issue-{n}-design.md was actually updated. If the Architect fails silently or writes to an unexpected path, Stage 2 proceeds with the stale design.", "source": "skill-cohesion-analysis"}, {"title": "State file deletion not surfaced in Stage 5 execution block", "file": "references/05-merge-close.md", "line": 1, "detail": "SKILL.md says 'On successful completion (Stage 5), delete this file.' Stage 5's execution block does not include this step. An agent following Stage 5 after a resume could complete successfully without cleaning up state.", "source": "skill-cohesion-analysis"}, {"title": "On Activation: state read could batch with config reads", "file": "SKILL.md", "line": 39, "detail": "When --issue {n} is pre-supplied, the state.py read call does not depend on config values — only on project-root and issue number. Batching it with the two config reads saves one round-trip on every headless invocation with a pre-supplied issue.", "source": "execution-efficiency-analysis"}]}, {"name": "Config Header Standardization", "description": "All five stage files use an informal blockquote syntax for config rather than a structured header block. The blockquote works in practice but is not recognized by automated health tooling, causing the pre-pass to report prompts_with_config_header: 0 and future quality scans to misreport this skill's health. The coverage gate also lacks the keyword-based routing signpost that the prepass looks for, generating a false positive high-severity flag.", "severity": "medium", "impact": "Eliminates tooling false positives on future quality scans; aligns with the BMad config header convention; minimal content change.", "action": "Standardize stage files to a formal ## Config block at the top (2-3 lines). Add a **Routing:** line beneath the Stage Complete When checklist in references/03-coverage-gate.md to match the pattern used by stages 1, 2, 4, and 5.", "finding_count": 2, "findings": [{"title": "Config headers use informal blockquote — not detected by tooling", "file": "references/01-entry-gate.md", "line": 8, "detail": "All five stage files use '> Config: Use {communication_language} for all output.' as a blockquote. The pre-pass correctly reports prompts_with_config_header: 0 because the pattern is not recognized, meaning future automated checks will misreport health for this skill.", "source": "prompt-craft-analysis"}, {"title": "Coverage gate lacks keyword-based routing signpost", "file": "references/03-coverage-gate.md", "line": 87, "detail": "The prepass flagged 03-coverage-gate.md as missing a progression condition because it uses conditional branches rather than keyword-based phrases. L1 assessed this as a false positive — progression conditions are explicit and testable — but adding a **Routing:** line would eliminate the flag and match the other four stages.", "source": "workflow-integrity-prepass"}]}, {"name": "Edge-Case Coverage Gate Hardening", "description": "Several real-world inputs produce degraded or confusing coverage gate outcomes: monorepos where aggregate coverage is meaningless for a PR touching one package, coverage tools not in the detection list (Rust/cargo-tarpaulin, Node/c8), missing --cov-report=xml in auto-detected pytest-cov commands causing silent diff-cover failure, and tool install success not verified before running coverage. These share the root cause that the coverage gate was designed around the happy-path detection flow and not fully hardened for edge environments.", "severity": "medium", "impact": "Prevents silent failures in restricted environments and common pytest-cov configurations; adds a monorepo-safe coverage mode.", "action": "In check-coverage.py, always append --cov-report=xml:{coverage_xml_path} to the returned run_command for pytest-cov. Add a --coverage-scope changed-files argument to always use diff-cover scoping (recommended for monorepos). After executing install_command, re-run check-coverage.py --verify before proceeding; halt with exit_reason: 'tool_install_failed' on second failure.", "finding_count": 4, "findings": [{"title": "pytest-cov run_command may not include --cov-report=xml", "file": "references/03-coverage-gate.md", "line": 1, "detail": "If check-coverage.py returns a run_command without --cov-report=xml, the coverage XML file won't exist when diff-cover runs. The failure is cryptic ('file not found') rather than actionable.", "source": "enhancement-opportunities-analysis"}, {"title": "Tool install not verified before running coverage command", "file": "references/03-coverage-gate.md", "line": 1, "detail": "The coverage gate instructs 'Follow install_command before proceeding' but doesn't verify the install succeeded. In restricted or air-gapped environments, the install fails silently; the coverage command fails with a cryptic module error.", "source": "enhancement-opportunities-analysis"}, {"title": "Monorepo coverage scope gap", "file": "references/03-coverage-gate.md", "line": 1, "detail": "The coverage gate computes whole-project coverage percentage before falling back to diff-cover. In a monorepo with dozens of packages, the aggregate threshold is unreliable in both directions — high aggregate coverage means diff-cover never runs; unrelated package coverage floods the denominator.", "source": "enhancement-opportunities-analysis"}, {"title": "No bootstrap orientation for first-timers missing both upstream artifacts", "file": "references/01-entry-gate.md", "line": 1, "detail": "When Stage 1 fails with both design and test plan missing, it references agent-architect and agent-shift-left without explaining the upstream workflow. A 'both artifacts missing' branch could emit a first-run orientation message.", "source": "enhancement-opportunities-analysis"}]}], "strengths": [{"title": "Complete, matched stage set with zero structural gaps", "detail": "All five stage files exist at declared paths, numbered sequentially with no gaps and no orphaned files. The prepass confirms zero missing and zero orphaned stages — structural integrity is perfect."}, {"title": "Exhaustive and consistent failure handling across all stages", "detail": "Every subagent call, script invocation, and tool operation has an explicit failure path with failure_class set and recovery instructions. The transient | permanent | unknown taxonomy is consistently applied across all five stages — a level of rigor uncommon in orchestration skills."}, {"title": "Read-avoidance guard in Stage 4 prevents context bloat", "detail": "The explicit instruction 'Do not read the design doc, test plan, or PR diff yourself before delegating — the Gauntlet loads those artifacts directly' is precisely placed and directly prevents a high-severity anti-pattern. Both L2 and L3 scanners independently identified this as a strong pattern worth preserving."}, {"title": "Exemplary script delegation model", "detail": "All deterministic routing decisions are offloaded to Python scripts that return structured JSON. The LLM never reads source files or PR diffs to make routing decisions. State persistence, prerequisite validation, coverage parsing, diff scoping, and Gauntlet artifact verification are all scripted — the correct architecture."}, {"title": "State-first failure handling ensures safe resume from any halt point", "detail": "Every halt and loop-back path writes state before emitting its exit. This ensures any resume from any failure point is safe and deterministic — correctly implemented across all five stages."}, {"title": "Loop-back state management prevents state drift across iterations", "detail": "SKILL.md specifies exactly what to carry forward on each Stage 2 re-entry and what to append to {loop_history}. The loop history array with per-loop metadata makes the workflow's iterative behavior transparent and debuggable."}, {"title": "Headless mode is fundamentally well-designed", "detail": "The JSON contract is complete, versioned, and semantically clear. failure_class is present on all failure exits, convergence_summary is included when looping, and --start-stage enables idempotent retry. The boundary hardening opportunities are additions to a strong foundation, not repairs to a broken one."}, {"title": "Context Guards handle compaction correctly in all non-entry stages", "detail": "Stages 2–5 open with Context Guards that name exact variables to check and provide the restore command. This is the correct pattern for a multi-stage skill where context compaction may drop initialized variables."}, {"title": "Principles section is actionable and non-obvious", "detail": "The four Principles encode specific non-obvious constraints with consequences ('Loop cap exists to prevent infinite regress, not to lower the quality bar'). These directly counter the most likely agent errors in a multi-loop workflow."}, {"title": "Dual Sentinel integration keeps the agent roster minimal", "detail": "Sentinel is used in two distinct modes (coverage expansion and shadow-findings update) with different return schemas, both clearly specified. This avoids creating a second agent for a closely related responsibility."}], "detailed_analysis": {"structure": {"assessment": "The skill passes path standards with zero findings. All five stage files are present and matched; config headers are present in all stages per the prepass. The single prepass flag — progression detection on 03-coverage-gate.md — was assessed by L1 as a false positive: the stage has explicit completion criteria with conditional branches but lacks the keyword-based routing signpost the scanner expects. No template artifacts, naming violations, or missing sections were found.", "findings": [{"title": "Stage files reside in references/ rather than skill root", "file": "references/", "line": 1, "detail": "Internally consistent deviation from convention; zero runtime impact. Prepass accepted the paths without error. No action required unless project standardizes stage files at root.", "source": "workflow-integrity-analysis"}]}, "craft": {"assessment": "SKILL.md is well-proportioned at 149 lines (~3kT) for a five-stage complex workflow. The overview covers all four load-bearing elements for orchestration skills: mission, agent cast, loop invariant, and workflow position. Progressive disclosure is cleanly implemented with SKILL.md handling activation and routing while stage detail lives in references/. The Principles section is actionable and non-obvious.", "overview_quality": "appropriate", "progressive_disclosure": "good", "findings": [{"title": "Redundant headless output specification in SKILL.md and HEADLESS-SPEC.md", "file": "SKILL.md", "line": 135, "detail": "SKILL.md's Headless Output Contract section (lines 135-137) summarizes what HEADLESS-SPEC.md already specifies in full. Replace section with a single load directive to eliminate the maintenance seam.", "source": "prompt-craft-analysis"}, {"title": "Loop-back annotation over-specifies rationale", "file": "SKILL.md", "line": 113, "detail": "The annotation 'Forge needs this to restart correctly' is explanatory padding — the instructions already specify carrying forward the fields. Trim to remove the explanatory clause.", "source": "prompt-craft-analysis"}, {"title": "Stage 5 documentation step lacks zero-artifact fallback", "file": "references/05-merge-close.md", "line": 52, "detail": "The 'update GitHub-tracked progress artifacts' step gives no fallback for when no artifacts exist. Add a single sentence: 'If no GitHub-tracked artifacts are found for this project, skip this step and proceed.'", "source": "prompt-craft-analysis"}]}, "cohesion": {"assessment": "shift-left-dev scores strong across all six cohesion dimensions. The stage sequence is natural and defensible. The skill does exactly what it says with negligible misalignment between stated principles and execution instructions. The dual Sentinel integration and the consistent external agent integration pattern are highlights.", "dimensions": {"stage_flow": {"score": "strong", "notes": "Sequential flow from prerequisites → implement → coverage → review → merge is natural and defensible. Loop-back paths are logically sound. Stage 4 shadow branch provides less diagnostic context than coverage-gap path on re-entry."}, "purpose_alignment": {"score": "strong", "notes": "All five stages deliver exactly what the overview promises. Identity declaration ('never writes code or tests directly') is honored in all stages — every implementation task delegates to Forge or Sentinel."}, "complexity_appropriateness": {"score": "strong", "notes": "Five stages for a full TDD + CI gate + adversarial review loop is appropriate. The script library (9 scripts) is substantial but justified — each maps to a discrete verification action."}, "completeness": {"score": "strong", "notes": "Core flow is complete. Error handling is thorough. Notable gap: no rebase guard on loop-back. Minor gap: state file deletion not echoed in Stage 5 execution block."}, "redundancy": {"score": "strong", "notes": "No meaningful redundancy detected. Context Guard repetition is intentional and necessary for re-entry safety."}, "dependency_graph_logic": {"score": "strong", "notes": "Dependencies flow cleanly through state file as intermediary. No orphaned dependencies. Stage 3 diff-cover depends on coverage_xml_path file existence not validated in stage instructions."}}, "findings": [{"title": "Stage 3 diff-cover depends on coverage_xml_path existence not validated in stage instructions", "file": "references/03-coverage-gate.md", "line": 1, "detail": "There is no validation that the XML file actually exists before passing it to diff-cover-check.py. The script presumably handles this, but the stage instructions don't surface a human-readable error for a missing XML file path.", "source": "skill-cohesion-analysis"}]}, "efficiency": {"assessment": "The dependency graph is clean with no cycles, no circular dependencies, and no subagent-from-subagent violations. Config reads on activation are already parallel. The read-avoidance guard in Stage 4 is explicitly written. Script-mediated routing eliminates parent-side file inspection for all control-flow decisions. The remaining inefficiencies are minor: one missed batching opportunity on activation and one in Stage 5.", "findings": [{"title": "Context Guard pattern repeated verbatim in Stages 2-5", "file": "references/02-development.md", "line": 16, "detail": "The identical Context Guard block appears in all four non-entry stages. Negligible under single-load-at-a-time model. If cumulative loading is ever added, consolidate to a shared references/context-guard.md.", "source": "execution-efficiency-analysis"}]}, "experience": {"assessment": "shift-left-dev is headless-ready with a well-designed JSON contract, complete field semantics, and idempotent resume. Interactive mode has clean, specific halt messages. The primary UX gaps are: first-timer orientation when both upstream artifacts are missing, DRAFT PR handling, and the headless stdout/exit code boundary.", "journeys": [{"archetype": "first-timer", "summary": "Stopped quickly at Stage 1 prerequisites with specific error messages, but references agent names (agent-architect, agent-shift-left) without explaining the upstream workflow context. May not know what these are or how to invoke them.", "friction_points": ["Error messages reference agent names without explaining upstream workflow or how to invoke them", "No 'both artifacts missing' branch for a first-run orientation message", "If design doc is shallow, Forge may produce poor implementation with no feedback before Stage 3"], "bright_spots": ["Prerequisites check enumerates exactly what is missing", "Interactive halt messages are specific and actionable", "Stage 5 completion narrative is satisfying and clear"]}, {"archetype": "expert", "summary": "Entry is frictionless with --issue {n}. Loop cap of 3 iterations is a source of friction for complex coverage problems. No single-stage mode to re-run just the coverage check without invoking Forge again.", "friction_points": ["Loop cap of 3 iterations may be too restrictive for genuinely complex coverage problems", "No --no-confirm mode for interactive output with minimal interruption", "--refresh-design is single-use with no --force-refresh-design override for when the Architect produces a poor second design", "No stage-isolated run mode — --start-stage 3 still invokes Forge if coverage fails"], "bright_spots": ["Completion narrative is concise with specific numbers", "--abandon flag provides a clean exit", "State resume is idempotent and reliable"]}, {"archetype": "confused", "summary": "Appropriately gated at Stage 1 with clear error messages. --abandon provides a clean exit. Agent name references without context are the main pain point.", "friction_points": ["References agent-architect and agent-shift-left as commands to run without explaining what they are or how to invoke them", "No 'you are at Stage 3 of a 3-stage process' orientation message"], "bright_spots": ["--abandon flag leaves no state debris and provides clean exit", "Stage 1 gate stops confused users quickly"]}, {"archetype": "edge-case", "summary": "Coverage gate is the main friction point. Monorepo aggregate coverage is unreliable, non-standard tools (Rust/Node/Dart) hit a cold fallback question, and DRAFT PRs cause an opaque halt.", "friction_points": ["Monorepo aggregate coverage threshold is unreliable — unrelated packages flood the denominator", "Non-standard coverage tools (cargo-tarpaulin, c8, Dart) get a cold interactive fallback with no mention that COVERAGE_CMD can be set permanently", "DRAFT PR causes halt with 'expected OPEN' message — developer instinct was correct but the skill model is too narrow", "pytest-cov run_command may not include --cov-report=xml causing silent diff-cover failure"], "bright_spots": ["diff-cover path handles the common single-file PR case well", "Language/tool detection covers the most common stacks"]}, {"archetype": "hostile-environment", "summary": "gh auth expiry mid-flow has no token-refresh advisory. Stage 3 tool install has no success verification. Context compaction is handled by Context Guards but the guards rely on the LLM noticing missing values.", "friction_points": ["gh auth token expiry mid-flow halts with 'gh CLI unavailable' in every stage — no advisory about gh auth refresh", "Tool install verification missing before running coverage — silent failure in air-gapped environments", "Context compaction during subagent invocation could result in stale state before the Context Guard runs"], "bright_spots": ["Context Guards in all non-entry stages protect against compaction", "State file written before every halt ensures safe resume", "failure_class taxonomy helps callers classify failures for retry decisions"]}, {"archetype": "automator", "summary": "Headless mode is fundamentally strong with a complete JSON contract, idempotent resume, and failure_class on all exits. The stdout/stderr boundary and exit code gaps are the remaining blockers for production CI integration.", "friction_points": ["No stdout/stderr separation guarantee — stray prose corrupts newline-delimited JSON consumers", "No exit code contract — status: failed exits 0, silently passing CI gate checks", "No --dry-run flag to validate prerequisites before committing to a full run", "Missing required agents emit soft warning at Stage 1 and hard fail at Stage 2 — confusing two-halt journey for a configuration error"], "bright_spots": ["JSON contract is complete and versioned with clear field semantics", "failure_class present on all failure exits for retry decisions", "convergence_summary included in terminal exits with loop history", "--start-stage enables idempotent retry from any point", "HEADLESS-SPEC.md is a standalone reference"]}], "autonomous": {"potential": "headless-ready", "notes": "The skill already has full headless mode with a structured JSON output contract, environment variable fallbacks, --headless flag, per-stage Context Guards, and a standalone HEADLESS-SPEC.md. Two gaps remain before production CI use: stdout/stderr separation and exit code contract."}, "findings": [{"title": "Loop history omitted from mid-loop interactive halt messages", "file": "SKILL.md", "line": 130, "detail": "The loop cap interactive halt shows a history table. But mid-loop halt messages only report the current loop's reason. On loop 3 of a coverage gap, the developer doesn't know they've been in a coverage gap on every loop without checking the state file.", "source": "enhancement-opportunities-analysis"}, {"title": "Stage 5 completion narrative lacks concrete next steps", "file": "references/05-merge-close.md", "line": 1, "detail": "The completion narrative says 'ready for the next issue' but provides no concrete next step. Two lines adding git checkout {base_branch} && git pull and the next shift-left-dev invocation pattern would transform 'done' into a smooth handoff.", "source": "enhancement-opportunities-analysis"}]}, "scripts": {"assessment": "shift-left-dev is one of the best-instrumented BMad skills from a script-vs-LLM intelligence-placement standpoint. Nearly every deterministic operation is delegated to Python scripts. The remaining gaps are confined to Stage 5 and are genuine intelligence-placement errors rather than architectural criticism.", "token_savings": "~8,120 tokens over 10 issues (dominated by project artifact discovery at ~5,500 tokens and completion summary assembly at ~1,800 tokens)", "findings": [{"title": "scripts/ directory exists in project-root context, not bundled with skill", "file": "SKILL.md", "line": 1, "detail": "The skill references scripts/ at {project-root}/scripts/ — scripts are in the consuming project, not bundled with the skill itself. The S2 lint scanner found 1 high finding (diff-cover-check.py references requirements.txt rather than PEP 723 inline deps) and 9 medium lint-setup findings (uv not on PATH). These are consuming-project concerns, not skill-level issues.", "source": "scripts-temp"}]}}, "recommendations": [{"rank": 1, "action": "Add scripts/detect-project-artifacts.py and scripts/write-completion-summary.py to eliminate LLM-side artifact discovery and JSON assembly in Stage 5 — the largest remaining intelligence-placement gaps in an otherwise exemplary script delegation model", "resolves": 4, "effort": "medium"}, {"rank": 2, "action": "Harden headless mode: add explicit stdout→stderr separation instruction in HEADLESS-SPEC.md and each stage file, and define a non-zero exit code contract (success → 0, halted → 1, failed → 2) — makes the skill production-CI-composable without wrappers", "resolves": 5, "effort": "low"}, {"rank": 3, "action": "Promote missing required agents (agent-dev, agent-code-review-gauntlet) to a Stage 1 hard halt in references/01-entry-gate.md and check-prerequisites.py — eliminates an entire class of confusing two-halt failures for a configuration error", "resolves": 1, "effort": "low"}, {"rank": 4, "action": "Add loop-back hardening: rebase guard in Stage 2 (gh pr view --json mergeable check), explicit DRAFT PR handling in stage2-pre-check.py with gh pr ready offer, and shadow_cases_added field in loop history for shadow-findings loops", "resolves": 3, "effort": "medium"}, {"rank": 5, "action": "Standardize all five stage files to a formal ## Config block (replacing informal blockquote) and add a **Routing:** line beneath the Stage Complete When checklist in 03-coverage-gate.md — eliminates tooling false positives on future quality scans", "resolves": 2, "effort": "low"}, {"rank": 6, "action": "Harden the coverage gate for edge environments: append --cov-report=xml to pytest-cov run_command in check-coverage.py, verify tool install success before proceeding, and add a --coverage-scope changed-files flag for monorepos", "resolves": 3, "effort": "medium"}]}</script>
+<script>
+const RAW = JSON.parse(document.getElementById('report-data').textContent);
+const DATA = normalize(RAW);
+
+function normalize(d) {
+  // Fix meta field variants
+  if (d.meta) {
+    d.meta.skill_name = d.meta.skill_name || d.meta.skill || d.meta.name || 'Unknown';
+    d.meta.scanner_count = typeof d.meta.scanner_count === 'number' ? d.meta.scanner_count
+      : Array.isArray(d.meta.scanners_run) ? d.meta.scanners_run.length
+      : d.meta.scanner_count || 0;
+  }
+  // Fix strengths: plain strings → objects
+  d.strengths = (d.strengths || []).map(s =>
+    typeof s === 'string' ? { title: s, detail: '' } : { title: s.title || '', detail: s.detail || '' }
+  );
+  // Fix opportunities: title→name, findings_resolved→findings
+  (d.opportunities || []).forEach(o => {
+    o.name = o.name || o.title || '';
+    o.finding_count = o.finding_count || (o.findings || o.findings_resolved || []).length;
+    if (!o.findings && o.findings_resolved) o.findings = [];
+    o.action = o.action || o.fix || '';
+  });
+  // Fix broken: description→detail, fix→action
+  (d.broken || []).forEach(b => {
+    b.detail = b.detail || b.description || '';
+    b.action = b.action || b.fix || '';
+  });
+  // Fix recommendations: description→action
+  (d.recommendations || []).forEach((r, i) => {
+    r.action = r.action || r.description || '';
+    r.rank = r.rank || i + 1;
+  });
+  // Fix journeys: persona→archetype, friction→friction_points
+  if (d.detailed_analysis && d.detailed_analysis.experience) {
+    d.detailed_analysis.experience.journeys = (d.detailed_analysis.experience.journeys || []).map(j => ({
+      archetype: j.archetype || j.persona || j.name || 'Unknown',
+      summary: j.summary || j.journey_summary || j.description || j.friction || '',
+      friction_points: j.friction_points || (j.friction ? [j.friction] : []),
+      bright_spots: j.bright_spots || (j.bright ? [j.bright] : [])
+    }));
+  }
+  return d;
+}
+
+function esc(s) {
+  if (!s) return '';
+  const d = document.createElement('div');
+  d.textContent = String(s);
+  return d.innerHTML;
+}
+
+function init() {
+  const m = DATA.meta;
+  document.getElementById('skill-name').textContent = m.skill_name;
+  document.getElementById('subtitle').innerHTML =
+    `${esc(m.skill_path)} &bull; ${m.timestamp ? m.timestamp.split('T')[0] : ''} &bull; ${m.scanner_count || 0} scanners &bull; <a href="quality-report.md">Full Report &nearr;</a>`;
+
+  document.getElementById('grade-area').innerHTML =
+    `<div class="grade grade-${DATA.grade}">${esc(DATA.grade)}</div>`;
+  document.getElementById('narrative').textContent = DATA.narrative || '';
+
+  renderBroken();
+  renderOpportunities();
+  renderStrengths();
+  renderRecommendations();
+  renderDetailed();
+}
+
+function renderBroken() {
+  const items = DATA.broken || [];
+  if (!items.length) return;
+  let html = `<div class="section"><div class="section-header open" onclick="toggleSection(this)">`;
+  html += `<span class="arrow">&#9654;</span><span class="label">Broken / Critical (${items.length})</span>`;
+  html += `<div class="actions"><button class="btn btn-primary" onclick="event.stopPropagation();showBrokenPrompt()">Fix These</button></div>`;
+  html += `</div><div class="section-body open">`;
+  items.forEach(item => {
+    const loc = item.file ? `${item.file}${item.line ? ':'+item.line : ''}` : '';
+    html += `<div class="item">`;
+    html += `<span class="badge badge-${item.severity || 'high'}">${esc(item.severity || 'high')}</span> `;
+    if (loc) html += `<span class="item-file">${esc(loc)}</span>`;
+    html += `<div class="item-title">${esc(item.title)}</div>`;
+    if (item.detail) html += `<div class="item-desc">${esc(item.detail)}</div>`;
+    if (item.action) html += `<div class="item-action"><strong>Fix:</strong> ${esc(item.action)}</div>`;
+    html += `</div>`;
+  });
+  html += `</div></div>`;
+  document.getElementById('broken-section').innerHTML = html;
+}
+
+function renderOpportunities() {
+  const opps = DATA.opportunities || [];
+  if (!opps.length) return;
+  let html = `<div class="section"><div class="section-header open" onclick="toggleSection(this)">`;
+  html += `<span class="arrow">&#9654;</span><span class="label">Opportunities (${opps.length})</span>`;
+  html += `</div><div class="section-body open">`;
+  opps.forEach((opp, idx) => {
+    html += `<div class="opp">`;
+    html += `<div class="opp-header">`;
+    html += `<span class="badge badge-${opp.severity || 'medium'}">${esc(opp.severity || 'medium')}</span>`;
+    html += `<span class="opp-name">${idx+1}. ${esc(opp.name)}</span>`;
+    html += `<span class="opp-count">${opp.finding_count || (opp.findings||[]).length} observations</span>`;
+    html += `<button class="btn" onclick="toggleFindings(${idx})">Details</button>`;
+    html += `<button class="btn btn-primary" onclick="showThemePrompt(${idx})">Fix This</button>`;
+    html += `</div>`;
+    html += `<div class="opp-desc">${esc(opp.description)}</div>`;
+    if (opp.impact) html += `<div class="opp-impact">Impact: ${esc(opp.impact)}</div>`;
+    html += `<div class="opp-findings" id="findings-${idx}">`;
+    (opp.findings || []).forEach(f => {
+      const loc = f.file ? `${f.file}${f.line ? ':'+f.line : ''}` : '';
+      html += `<div class="opp-finding">`;
+      html += `<strong>${esc(f.title)}</strong>`;
+      if (loc) html += ` <span class="item-file">${esc(loc)}</span>`;
+      if (f.source) html += ` <span class="source">[${esc(f.source)}]</span>`;
+      if (f.detail) html += `<br>${esc(f.detail)}`;
+      html += `</div>`;
+    });
+    html += `</div></div>`;
+  });
+  html += `</div></div>`;
+  document.getElementById('opportunities-section').innerHTML = html;
+}
+
+function renderStrengths() {
+  const items = DATA.strengths || [];
+  if (!items.length) return;
+  let html = `<div class="section"><div class="section-header" onclick="toggleSection(this)">`;
+  html += `<span class="arrow">&#9654;</span><span class="label">Strengths (${items.length})</span>`;
+  html += `</div><div class="section-body">`;
+  items.forEach(s => {
+    html += `<div class="strength-item"><div class="title">${esc(s.title)}</div>`;
+    if (s.detail) html += `<div class="detail">${esc(s.detail)}</div>`;
+    html += `</div>`;
+  });
+  html += `</div></div>`;
+  document.getElementById('strengths-section').innerHTML = html;
+}
+
+function renderRecommendations() {
+  const recs = DATA.recommendations || [];
+  if (!recs.length) return;
+  let html = `<div class="section"><div class="section-header open" onclick="toggleSection(this)">`;
+  html += `<span class="arrow">&#9654;</span><span class="label">Recommendations</span>`;
+  html += `</div><div class="section-body open"><div class="recs">`;
+  recs.forEach(r => {
+    html += `<div class="rec">`;
+    html += `<span class="rec-rank">#${r.rank}</span>`;
+    html += `${esc(r.action)}`;
+    if (r.resolves) html += ` <span class="rec-resolves">(resolves ${r.resolves} observations)</span>`;
+    html += `</div>`;
+  });
+  html += `</div></div></div>`;
+  document.getElementById('recommendations-section').innerHTML = html;
+}
+
+function renderDetailed() {
+  const da = DATA.detailed_analysis;
+  if (!da) return;
+  const dims = [
+    ['structure', 'Structure & Integrity'],
+    ['craft', 'Craft & Writing Quality'],
+    ['cohesion', 'Cohesion & Design'],
+    ['efficiency', 'Execution Efficiency'],
+    ['experience', 'User Experience'],
+    ['scripts', 'Script Opportunities']
+  ];
+  let html = `<div class="section"><div class="section-header" onclick="toggleSection(this)">`;
+  html += `<span class="arrow">&#9654;</span><span class="label">Detailed Analysis</span>`;
+  html += `</div><div class="section-body">`;
+  dims.forEach(([key, label]) => {
+    const dim = da[key];
+    if (!dim) return;
+    html += `<div class="analysis-section"><h4>${label}</h4>`;
+    if (dim.assessment) html += `<p>${esc(dim.assessment)}</p>`;
+    if (dim.dimensions) {
+      html += `<table style="width:100%;font-size:0.85rem;margin:0.5rem 0;border-collapse:collapse;">`;
+      html += `<tr><th style="text-align:left;padding:0.3rem;border-bottom:1px solid var(--border)">Dimension</th><th style="text-align:left;padding:0.3rem;border-bottom:1px solid var(--border)">Score</th><th style="text-align:left;padding:0.3rem;border-bottom:1px solid var(--border)">Notes</th></tr>`;
+      Object.entries(dim.dimensions).forEach(([d, v]) => {
+        if (v && typeof v === 'object') {
+          html += `<tr><td style="padding:0.3rem;border-bottom:1px solid var(--border)">${esc(d.replace(/_/g,' '))}</td><td style="padding:0.3rem;border-bottom:1px solid var(--border)">${esc(v.score||'')}</td><td style="padding:0.3rem;border-bottom:1px solid var(--border)">${esc(v.notes||'')}</td></tr>`;
+        }
+      });
+      html += `</table>`;
+    }
+    if (dim.journeys && dim.journeys.length) {
+      dim.journeys.forEach(j => {
+        html += `<div style="margin:0.5rem 0"><strong>${esc(j.archetype)}</strong>: ${esc(j.summary || j.journey_summary || '')}`;
+        if (j.friction_points && j.friction_points.length) {
+          html += `<ul style="color:var(--high);font-size:0.85rem;padding-left:1.25rem">`;
+          j.friction_points.forEach(fp => { html += `<li>${esc(fp)}</li>`; });
+          html += `</ul>`;
+        }
+        html += `</div>`;
+      });
+    }
+    if (dim.autonomous) {
+      const a = dim.autonomous;
+      html += `<p><strong>Headless Potential:</strong> ${esc(a.potential||'')}`;
+      if (a.notes) html += ` — ${esc(a.notes)}`;
+      html += `</p>`;
+    }
+    (dim.findings || []).forEach(f => {
+      const loc = f.file ? `${f.file}${f.line ? ':'+f.line : ''}` : '';
+      html += `<div class="analysis-finding">`;
+      if (f.severity) html += `<span class="badge badge-${f.severity}">${esc(f.severity)}</span> `;
+      html += `${esc(f.title)}`;
+      if (loc) html += ` <span class="item-file">${esc(loc)}</span>`;
+      html += `</div>`;
+    });
+    html += `</div>`;
+  });
+  html += `</div></div>`;
+  document.getElementById('detailed-section').innerHTML = html;
+}
+
+// --- Interactions ---
+function toggleSection(el) {
+  el.classList.toggle('open');
+  el.nextElementSibling.classList.toggle('open');
+}
+
+function toggleFindings(idx) {
+  document.getElementById('findings-'+idx).classList.toggle('open');
+}
+
+// --- Prompt Generation ---
+function showThemePrompt(idx) {
+  const opp = DATA.opportunities[idx];
+  if (!opp) return;
+  let prompt = `## Task: ${opp.name}\nSkill path: ${DATA.meta.skill_path}\n\n`;
+  prompt += `### Problem\n${opp.description}\n\n`;
+  prompt += `### Fix\n${opp.action}\n\n`;
+  if (opp.findings && opp.findings.length) {
+    prompt += `### Specific observations to address:\n\n`;
+    opp.findings.forEach((f, i) => {
+      const loc = f.file ? (f.line ? `${f.file}:${f.line}` : f.file) : '';
+      prompt += `${i+1}. **${f.title}**`;
+      if (loc) prompt += ` (${loc})`;
+      if (f.detail) prompt += `\n   ${f.detail}`;
+      prompt += `\n`;
+    });
+  }
+  document.getElementById('modal-title').textContent = `Fix: ${opp.name}`;
+  document.getElementById('modal-content').textContent = prompt.trim();
+  document.getElementById('modal').classList.add('visible');
+}
+
+function showBrokenPrompt() {
+  const items = DATA.broken || [];
+  let prompt = `## Task: Fix Critical Issues\nSkill path: ${DATA.meta.skill_path}\n\n`;
+  items.forEach((item, i) => {
+    const loc = item.file ? (item.line ? `${item.file}:${item.line}` : item.file) : '';
+    prompt += `${i+1}. **[${(item.severity||'high').toUpperCase()}] ${item.title}**\n`;
+    if (loc) prompt += `   File: ${loc}\n`;
+    if (item.detail) prompt += `   Context: ${item.detail}\n`;
+    if (item.action) prompt += `   Fix: ${item.action}\n`;
+    prompt += `\n`;
+  });
+  document.getElementById('modal-title').textContent = 'Fix Critical Issues';
+  document.getElementById('modal-content').textContent = prompt.trim();
+  document.getElementById('modal').classList.add('visible');
+}
+
+function closeModal() { document.getElementById('modal').classList.remove('visible'); }
+
+function copyModal() {
+  const text = document.getElementById('modal-content').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.querySelector('.modal .btn-primary');
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy to Clipboard'; }, 1500);
+  });
+}
+
+init();
+</script>
+</body>
+</html>
